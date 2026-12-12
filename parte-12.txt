@@ -513,7 +513,6 @@ const clock=new THREE.Clock();
 function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),t=performance.now()*.008;mp=Math.min(maxMp,mp+dt*2);spellCooldown=Math.max(0,spellCooldown-dt);specialCooldown=Math.max(0,specialCooldown-dt);
 let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
 let dx=(rx*mx+fx*(-my))*6*dt,dz=(rz*mx+fz*(-my))*6*dt;
-let nx=hero.position.x+dx,nz=hero.position.z+dz;
 const nextX=hero.position.x+dx,nextZ=hero.position.z+dz;
 let nx=hero.position.x,nz=hero.position.z;
 if(!blocked(nextX,hero.position.z,Math.max(hero.position.y,fortressWalkHeight(nextX,hero.position.z))))nx=nextX;
