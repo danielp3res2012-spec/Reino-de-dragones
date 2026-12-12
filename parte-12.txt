@@ -345,11 +345,90 @@ function loadGame(){
 }
 function say(s){$('message').textContent=s;$('message').style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>$('message').style.display='none',2200)}
 const bossTexture=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle='#32191d';x.fillRect(0,0,256,256);for(let y=0;y<256;y+=22)for(let xx=0;xx<256;xx+=24){x.fillStyle=((xx+y)%48===0)?'#8a3430':'#5a2428';x.beginPath();x.ellipse(xx+12+(y%44?12:0),y+10,10,7,0,0,Math.PI*2);x.fill();x.strokeStyle='#b45a42';x.lineWidth=1;x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t})();
+const proceduralDragonKinds=new Set(['Wyvern','ForestDrake','ShadowDrake','FrostWyrm','AshDrake','MagmaWyvern','ForestTitan','GraveKnight','FrostGolem','MagmaDrake']);
+function createDragonCreature(kind){
+ const palettes={
+  Wyvern:{body:0x587d45,belly:0xb2a86a,wing:0x35583d,spine:0xb4a75b,eye:0xf4d45f},
+  ForestDrake:{body:0x456c3d,belly:0xa1a56a,wing:0x294e32,spine:0x9cad54,eye:0xffd85a},
+  ShadowDrake:{body:0x34384f,belly:0x74728c,wing:0x211f35,spine:0x9689b5,eye:0xb9a2ff},
+  FrostWyrm:{body:0x78b8d2,belly:0xd2f1f4,wing:0x4b8ea9,spine:0xdafaff,eye:0x8ef5ff},
+  AshDrake:{body:0x853f32,belly:0xd18a50,wing:0x4c2928,spine:0xf0a34a,eye:0xffdb67},
+  MagmaWyvern:{body:0x5b2c2a,belly:0xc65c31,wing:0x321d25,spine:0xff762f,eye:0xffdf6c},
+  ForestTitan:{body:0x587d45,belly:0xb2a86a,wing:0x35583d,spine:0xb4c26b,eye:0xe7e76a},
+  GraveKnight:{body:0x454354,belly:0x9691a3,wing:0x282532,spine:0xb4a7be,eye:0xe1b8ff},
+  FrostGolem:{body:0x78b8d2,belly:0xd2f1f4,wing:0x4b8ea9,spine:0xdafaff,eye:0x8ef5ff},
+  MagmaDrake:{body:0x853729,belly:0xd47a3d,wing:0x492329,spine:0xff8a38,eye:0xffe078}
+ };
+ const p=palettes[kind]||palettes.Wyvern,root=new THREE.Group();
+ const bodyMat=new THREE.MeshStandardMaterial({color:p.body,roughness:.72,metalness:.14});
+ const bellyMat=new THREE.MeshStandardMaterial({color:p.belly,roughness:.82});
+ const wingMat=new THREE.MeshStandardMaterial({color:p.wing,roughness:.8,side:THREE.DoubleSide});
+ const spineMat=new THREE.MeshStandardMaterial({color:p.spine,roughness:.55,metalness:.12});
+ const eyeMat=new THREE.MeshStandardMaterial({color:p.eye,emissive:p.eye,emissiveIntensity:1.05,roughness:.25});
+ const darkMat=new THREE.MeshStandardMaterial({color:0x211e22,roughness:.9});
+ const addPart=(geo,material,x,y,z,sx=1,sy=1,sz=1,parent=root)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
+ const ball=(x,y,z,sx,sy,sz,material)=>addPart(new THREE.SphereGeometry(1,18,14),material,x,y,z,sx,sy,sz);
+ const bone=(parent,a,b,r,material)=>{const curve=new THREE.LineCurve3(new THREE.Vector3(a[0],a[1],0.025),new THREE.Vector3(b[0],b[1],0.025));const m=new THREE.Mesh(new THREE.TubeGeometry(curve,10,r,6,false),material);parent.add(m);return m;};
+ // Torso, plated chest, neck and jaw.
+ ball(0,1.2,-.05,1.02,.68,1.22,bodyMat);
+ ball(0,1.05,.48,.72,.43,.78,bellyMat);
+ ball(0,1.58,.78,.42,.4,.83,bodyMat);
+ ball(0,1.78,1.42,.55,.42,.57,bodyMat);
+ ball(0,1.52,1.82,.47,.22,.42,bellyMat);
+ ball(0,1.88,1.92,.3,.17,.24,darkMat);
+ for(const side of [-1,1]){
+  ball(side*.43,1.9,1.63,.105,.095,.09,eyeMat);
+  const horn=addPart(new THREE.ConeGeometry(.17,.74,7),spineMat,side*.36,2.22,1.22);
+  horn.rotation.z=side*.3;horn.rotation.x=-.14;
+  const nostril=ball(side*.2,1.68,2.12,.055,.045,.045,darkMat);
+  for(const z of [-.65,-.2,.25,.7])addPart(new THREE.ConeGeometry(.12,.34,5),spineMat,side*.4,1.78,z).rotation.x=-.32;
+ }
+ // Four strong limbs with stone-like claws.
+ for(const side of [-1,1]){
+  for(const z of [-.68,.68]){
+   const leg=new THREE.Group();leg.position.set(side*.66,.82,z);root.add(leg);
+   addPart(new THREE.CapsuleGeometry(.19,.62,5,9),bodyMat,0,-.16,0,1,1,1,leg);
+   addPart(new THREE.SphereGeometry(.22,12,9),bellyMat,0,-.48,.12,1.15,.65,1,leg);
+   for(let k=-1;k<=1;k++)addPart(new THREE.ConeGeometry(.075,.26,6),spineMat,k*.13,-.6,.31).rotation.x=Math.PI/2;
+  }
+ }
+ // Curved tail with a bladed tip.
+ const tailPivot=new THREE.Group();tailPivot.position.set(0,1.18,-.92);root.add(tailPivot);
+ const tailCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,0,0),new THREE.Vector3(0,.06,-.7),new THREE.Vector3(.17,.18,-1.45),new THREE.Vector3(.36,.34,-2.12)]);
+ const tail=new THREE.Mesh(new THREE.TubeGeometry(tailCurve,22,.16,9,false),bodyMat);tail.castShadow=true;tailPivot.add(tail);
+ addPart(new THREE.ConeGeometry(.23,.72,6),spineMat,.36,.34,-2.4,1,1,1,tailPivot).rotation.x=Math.PI/2;
+ // Wide wing membranes supported by articulated finger-like ribs.
+ const wings=[];
+ for(const side of [-1,1]){
+  const pivot=new THREE.Group();pivot.position.set(side*.72,1.55,-.34);pivot.scale.x=side;root.add(pivot);
+  const shape=new THREE.Shape();shape.moveTo(0,0);shape.quadraticCurveTo(.8,.42,2.75,-.58);shape.lineTo(2.52,-1.8);shape.lineTo(1.8,-1.28);shape.lineTo(1.05,-.72);shape.lineTo(.38,-.98);shape.closePath();
+  const membrane=new THREE.Mesh(new THREE.ShapeGeometry(shape,12),wingMat);membrane.castShadow=true;pivot.add(membrane);
+  bone(pivot,[0,0],[.8,.2],.055,spineMat);bone(pivot,[0,0],[2.75,-.58],.055,spineMat);
+  bone(pivot,[0,0],[2.52,-1.8],.05,spineMat);bone(pivot,[0,0],[1.8,-1.28],.04,spineMat);
+  wings.push(pivot);
+ }
+ // Back ridges and glowing chest scale.
+ for(let i=0;i<10;i++)addPart(new THREE.ConeGeometry(.13,.38,5),spineMat,0,1.86,-.88+i*.25).rotation.x=-.18;
+ ball(0,1.33,.97,.19,.23,.12,eyeMat);
+ root.userData.dragonWings=wings;root.userData.dragonTail=tailPivot;
+ return root;
+}
 function monster(big=false){
- const kindPools={1:['Slime','Skeleton','Bat'],2:['Wolf','ForestGolem','Bandit'],3:['Wraith','GraveHound','Skeleton'],4:['IceWolf','FrostSprite','IceGolem'],5:['FireImp','LavaBeast','AshDrake']};const kinds=kindPools[zoneIndex]||['Slime','Skeleton','Bat'];const bossKinds={1:'Dragon',2:'ForestTitan',3:'GraveKnight',4:'FrostGolem',5:'MagmaDrake'};const kind=big?(bossKinds[zoneIndex]||'Dragon'):kinds[(monsterCounter++)%kinds.length];
+ const kindPools={1:['Slime','Skeleton','Bat','Wyvern'],2:['Wolf','ForestGolem','Bandit','ForestDrake'],3:['Wraith','GraveHound','Skeleton','ShadowDrake'],4:['IceWolf','FrostSprite','IceGolem','FrostWyrm'],5:['FireImp','LavaBeast','AshDrake','MagmaWyvern']};const kinds=kindPools[zoneIndex]||['Slime','Skeleton','Bat'];const bossKinds={1:'Dragon',2:'ForestTitan',3:'GraveKnight',4:'FrostGolem',5:'MagmaDrake'};const kind=big?(bossKinds[zoneIndex]||'Dragon'):kinds[(monsterCounter++)%kinds.length];
  const g=new THREE.Group();let visual=null,articulated=[];
- if(MONSTER_TEMPLATES[kind]){visual=MONSTER_TEMPLATES[kind].clone(true);const box=new THREE.Box3().setFromObject(visual),size=box.getSize(new THREE.Vector3()),target=big?5.2:2.25,largest=Math.max(size.x,size.y,size.z)||1;visual.scale.setScalar(target/largest);const b2=new THREE.Box3().setFromObject(visual);visual.position.y-=b2.min.y;g.add(visual);}
- else {const bossColors={1:0x8c3434,2:0x63733d,3:0x77717f,4:0x8cc9e8,5:0xc34b24};const skin=big?new THREE.MeshStandardMaterial({color:bossColors[zoneIndex]||0x8c3434,roughness:.72,metalness:.12}):mat(kind==='Slime'?0x55c77a:kind==='Bat'?0x45406e:kind==='Wolf'||kind==='GraveHound'?0x66504a:kind==='IceWolf'||kind==='FrostSprite'||kind==='IceGolem'?0x9bc8df:kind==='FireImp'||kind==='LavaBeast'||kind==='AshDrake'?0xb84c27:kind==='ForestGolem'?0x526d3b:kind==='Wraith'?0x777b99:0xaaa69a),dark=mat(0x30221e);add(g,new THREE.CapsuleGeometry(.43,.7,6,12),skin,0,1,0);add(g,new THREE.SphereGeometry(.32,16,12),skin,0,1.85,0);for(let side of [-1,1]){let limbPivot=new THREE.Group();limbPivot.position.set(side*.55,1.35,0);g.add(limbPivot);add(limbPivot,new THREE.CapsuleGeometry(.13,.5,5,9),skin,0,-.25,0);articulated.push(limbPivot);}if(kind==='Wolf'||kind==='IceWolf'||kind==='GraveHound'){add(g,new THREE.BoxGeometry(.85,.55,1.25),skin,0,1.05,.45);for(let side of [-1,1]){add(g,new THREE.ConeGeometry(.16,.48,5),dark,side*.2,2.05,.18);}}else if(kind==='ForestGolem'||kind==='IceGolem'||kind==='LavaBeast'){add(g,new THREE.DodecahedronGeometry(.72,1),skin,0,2.05,0);for(let side of [-1,1])add(g,new THREE.CapsuleGeometry(.24,.9,5,8),skin,side*.8,1.1,0);}else if(kind==='Wraith'||kind==='FrostSprite'||kind==='FireImp'||kind==='Bandit'||kind==='AshDrake'){add(g,new THREE.ConeGeometry(.48,1.1,7),dark,0,2.25,0);for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(.85,.08,.7),dark,side*.65,1.65,-.15);wing.rotation.z=side*.35;}}if(big){for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(1.5,.08,1.2),dark,side*.8,1.7,-.2);wing.rotation.z=side*.35;}}}
+ const dragonTemplate=MONSTER_TEMPLATES[kind]||(big&&zoneIndex>1?MONSTER_TEMPLATES.Dragon:null);
+ if(dragonTemplate){
+  visual=dragonTemplate.clone(true);
+  const tintHex=({ForestTitan:0x93b66b,GraveKnight:0x8f83a8,FrostGolem:0x83d8f4,MagmaDrake:0xd5683d})[kind];
+  if(tintHex)visual.traverse(o=>{if(o.isMesh&&o.material){const tint=new THREE.Color(tintHex);o.material=Array.isArray(o.material)?o.material.map(m=>{const n=m.clone();if(n.color)n.color.multiply(tint);return n;}):o.material.clone();if(!Array.isArray(o.material)&&o.material.color)o.material.color.multiply(tint);}});
+  const box=new THREE.Box3().setFromObject(visual),size=box.getSize(new THREE.Vector3()),target=big?5.2:2.25,largest=Math.max(size.x,size.y,size.z)||1;
+  visual.scale.setScalar(target/largest);const b2=new THREE.Box3().setFromObject(visual);visual.position.y-=b2.min.y;g.add(visual);
+ }else if(proceduralDragonKinds.has(kind)){
+  visual=createDragonCreature(kind);
+  const box=new THREE.Box3().setFromObject(visual),size=box.getSize(new THREE.Vector3()),target=big?5.2:2.25,largest=Math.max(size.x,size.y,size.z)||1;
+  visual.scale.setScalar(target/largest);const b2=new THREE.Box3().setFromObject(visual);visual.position.y-=b2.min.y;
+  articulated.push(...(visual.userData.dragonWings||[]));if(visual.userData.dragonTail)articulated.push(visual.userData.dragonTail);g.add(visual);
+ }else {const bossColors={1:0x8c3434,2:0x63733d,3:0x77717f,4:0x8cc9e8,5:0xc34b24};const skin=big?new THREE.MeshStandardMaterial({color:bossColors[zoneIndex]||0x8c3434,roughness:.72,metalness:.12}):mat(kind==='Slime'?0x55c77a:kind==='Bat'?0x45406e:kind==='Wolf'||kind==='GraveHound'?0x66504a:kind==='IceWolf'||kind==='FrostSprite'||kind==='IceGolem'?0x9bc8df:kind==='FireImp'||kind==='LavaBeast'||kind==='AshDrake'?0xb84c27:kind==='ForestGolem'?0x526d3b:kind==='Wraith'?0x777b99:0xaaa69a),dark=mat(0x30221e);add(g,new THREE.CapsuleGeometry(.43,.7,6,12),skin,0,1,0);add(g,new THREE.SphereGeometry(.32,16,12),skin,0,1.85,0);for(let side of [-1,1]){let limbPivot=new THREE.Group();limbPivot.position.set(side*.55,1.35,0);g.add(limbPivot);add(limbPivot,new THREE.CapsuleGeometry(.13,.5,5,9),skin,0,-.25,0);articulated.push(limbPivot);}if(kind==='Wolf'||kind==='IceWolf'||kind==='GraveHound'){add(g,new THREE.BoxGeometry(.85,.55,1.25),skin,0,1.05,.45);for(let side of [-1,1]){add(g,new THREE.ConeGeometry(.16,.48,5),dark,side*.2,2.05,.18);}}else if(kind==='ForestGolem'||kind==='IceGolem'||kind==='LavaBeast'){add(g,new THREE.DodecahedronGeometry(.72,1),skin,0,2.05,0);for(let side of [-1,1])add(g,new THREE.CapsuleGeometry(.24,.9,5,8),skin,side*.8,1.1,0);}else if(kind==='Wraith'||kind==='FrostSprite'||kind==='FireImp'||kind==='Bandit'||kind==='AshDrake'){add(g,new THREE.ConeGeometry(.48,1.1,7),dark,0,2.25,0);for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(.85,.08,.7),dark,side*.65,1.65,-.15);wing.rotation.z=side*.35;}}if(big){for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(1.5,.08,1.2),dark,side*.8,1.7,-.2);wing.rotation.z=side*.35;}}}
  if(big)g.scale.multiplyScalar(1.0);scene.add(g);
  const regionDifficulty=[1,1.8,3.2,5.8,10.5][zoneIndex-1]||1;let hp=big?Math.round((1100+Math.max(0,zoneIndex-1)*550)*regionDifficulty):Math.round((190+zoneIndex*65)*regionDifficulty),bar=document.createElement('div');bar.style.cssText='position:fixed;width:70px;height:7px;background:#441111;border:1px solid white;border-radius:5px;display:none;z-index:4;pointer-events:none';let fill=document.createElement('div');fill.style.cssText='height:100%;width:100%;background:#e52e25';bar.append(fill);document.body.append(bar);
  return {g,hp,max:hp,big,kind,bar,fill,dead:false,cd:1,phase:Math.random()*6.28,visual,articulated,baseScale:visual?visual.scale.clone():null};
