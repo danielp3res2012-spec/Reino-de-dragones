@@ -1,15 +1,15 @@
-const CACHE_NAME = 'reino-dragones-v2';
-const PARTS = Array.from({length:12}, (_,i) => './parte-' + String(i+1).padStart(2,'0') + '.txt');
+const CACHE_NAME = 'reino-dragones-v3';
+const APP_FILES = ['./', './index.html', ...Array.from({length:12}, (_,i) => './parte-' + String(i+1).padStart(2,'0') + '.txt')];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    for (const url of ['./', './index.html', ...PARTS]) {
+    await Promise.all(APP_FILES.map(async path => {
       try {
-        const response = await fetch(url, {cache: 'reload'});
-        if (response.ok) await cache.put(url, response);
+        const response = await fetch(path, {cache:'reload'});
+        if(response.ok) await cache.put(path, response);
       } catch (_) {}
-    }
+    }));
     await self.skipWaiting();
   })());
 });
@@ -24,29 +24,28 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
+  if(request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+  if(url.origin !== self.location.origin || (url.protocol !== 'https:' && url.protocol !== 'http:')) return;
+
+  const key = new URL(request.url);
+  key.search = '';
+  key.hash = '';
+  const cacheKey = key.href;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request, {ignoreSearch: true});
-    const network = fetch(request).then(response => {
-      if (response && (response.ok || response.type === 'opaque')) {
-        cache.put(request, response.clone()).catch(() => {});
+    try {
+      const response = await fetch(request, {cache:'no-store'});
+      if(response && response.ok) {
+        await cache.put(cacheKey, response.clone()).catch(() => {});
       }
       return response;
-    }).catch(() => null);
-
-    if (cached) {
-      event.waitUntil(network.then(() => undefined));
-      return cached;
+    } catch (_) {
+      const cached = await cache.match(cacheKey);
+      if(cached) return cached;
+      if(request.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
+      return Response.error();
     }
-    const response = await network;
-    if (response) return response;
-    if (request.mode === 'navigate') {
-      return (await cache.match('./index.html')) || Response.error();
-    }
-    return Response.error();
   })());
 });
