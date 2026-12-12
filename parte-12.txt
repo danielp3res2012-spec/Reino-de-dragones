@@ -276,6 +276,7 @@ async function loadClassModel(name){
    let center=box.getCenter(new THREE.Vector3());
    classModel.position.x-=center.x;classModel.position.z-=center.z;
    hero.add(classModel);
+   if(gearWeaponModel){if(gearWeaponModel.parent)gearWeaponModel.parent.remove(gearWeaponModel);gearVisuals.add(gearWeaponModel);}
    heroMixer=new THREE.AnimationMixer(classModel);
    for(const clip of g.animations)heroActions[clip.name]=heroMixer.clipAction(clip);
    playHeroAnim('Idle');
