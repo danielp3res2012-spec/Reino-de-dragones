@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101820">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Reino de Dragones 3D</title>
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;color:white;font:16px Arial}
@@ -23,8 +26,8 @@ small{color:#b9c5ce}
  const total=12,chunks=new Array(total);let completed=0;
  async function loadPart(i){
   const n=String(i+1).padStart(2,'0');
-  let r=await fetch('./parte-'+n+'.txt?v=3.2');
-  if(!r.ok)r=await fetch('./parte-'+n+'.txt?v=3.2&retry=1');
+  let r=await fetch('./parte-'+n+'.txt?build='+Date.now(),{cache:'no-store'});
+  if(!r.ok)r=await fetch('./parte-'+n+'.txt?build='+Date.now()+'&retry=1',{cache:'no-store'});
   if(!r.ok)throw new Error('No se pudo cargar la parte '+(i+1)+' ('+r.status+')');
   chunks[i]=await r.text();completed++;
   document.getElementById('bar').value=Math.round(completed/total*100);
