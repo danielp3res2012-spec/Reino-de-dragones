@@ -348,6 +348,17 @@ portal=function(x,z){
  }
  return p;
 };
+
+// Decorate the portals that were already created earlier in the scene.
+function addPortalMasonry(p){
+ if(!p||!p.g||p.g.userData.masonry26)return;
+ const g=p.g,stone=new THREE.MeshStandardMaterial({color:0x77766e,roughness:.94}),edge=new THREE.MeshStandardMaterial({color:0xaaa18e,roughness:.82});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(6.8,.42,1.55),stone);base.position.set(0,.12,.08);base.castShadow=true;g.add(base);
+ for(const side of [-1,1])for(let row=0;row<3;row++){const b=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.92),row===1?edge:stone);b.position.set(side*(2.45+row*.08),.48+row*.47,.12);b.castShadow=true;g.add(b);}
+ for(let i=0;i<9;i++){const a=Math.PI*(.08+i*.84/8),b=new THREE.Mesh(new THREE.BoxGeometry(.58,.34,.78),i%2?stone:edge);b.position.set(Math.cos(a)*2.17,2.55+Math.sin(a)*2.17,.13);b.rotation.z=a-Math.PI/2;b.castShadow=true;g.add(b);}
+ g.userData.masonry26=true;
+}
+[villageGate,exitGate,nextZoneGate,zoneTwoReturn,...Object.values(zoneNextGates),...Object.values(zonePrevGates)].forEach(addPortalMasonry);
 // Keep leg armor and boots aligned with the animated stride.
 const gearStrideUpdate=loop;
 loop=function(){
