@@ -9,6 +9,17 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x526044,2));
 const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-30,50,25);sun.castShadow=true;sun.shadow.mapSize.set(512,512);scene.add(sun);
 const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const M={grass:mat(0x3f7137),path:mat(0x9c805a),stone:mat(0x777d80),wall:mat(0x9b9589),roof:mat(0x493e3c),wood:mat(0x513521),armor:mat(0x53677c,.4,.6),metal:mat(0xcbd8df,.25,.8),skin:mat(0xd5a47d),dark:mat(0x27313d),gold:mat(0xe8b735),red:mat(0x852e28),leaf:mat(0x245a31)};
+function addSurfaceTexture(material,kind,repeatX=8,repeatY=8){
+ const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ const palettes={grass:['#496d35','#66884a','#304d2d'],path:['#927b5d','#b09a76','#6f5b43'],stone:['#777b78','#a09e94','#565d5d'],wall:['#989083','#c0b5a0','#716b62'],wood:['#543923','#805936','#382719'],roof:['#403a38','#66524a','#2e3030']};
+ const p=palettes[kind]||palettes.stone;x.fillStyle=p[0];x.fillRect(0,0,256,256);
+ for(let i=0;i<950;i++){const xx=Math.random()*256,yy=Math.random()*256; x.globalAlpha=.12+Math.random()*.24;x.fillStyle=p[1+Math.floor(Math.random()*2)];if(kind==='wood'){x.fillRect(xx,yy,1+Math.random()*3,12+Math.random()*42)}else{x.beginPath();x.arc(xx,yy,1+Math.random()*5,0,Math.PI*2);x.fill();}}
+ x.globalAlpha=1;
+ if(kind==='stone'||kind==='wall'){x.strokeStyle='rgba(35,32,27,.25)';x.lineWidth=2;for(let y=42;y<256;y+=54){x.beginPath();x.moveTo(0,y);x.lineTo(256,y);x.stroke();for(let xx=(y%2?30:0);xx<256;xx+=64){x.beginPath();x.moveTo(xx,y-25);x.lineTo(xx,y+26);x.stroke();}}}
+ const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(repeatX,repeatY);tex.colorSpace=THREE.SRGBColorSpace;material.map=tex;material.bumpMap=tex;material.bumpScale=kind==='grass'?.055:.035;material.needsUpdate=true;return material;
+}
+addSurfaceTexture(M.grass,'grass',24,24);addSurfaceTexture(M.path,'path',5,30);addSurfaceTexture(M.stone,'stone',3,2);addSurfaceTexture(M.wall,'wall',4,2);addSurfaceTexture(M.wood,'wood',2,3);addSurfaceTexture(M.roof,'roof',3,2);
+
 function add(parent,g,m,x,y,z){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function cube(p,x,y,z,a,b,c,m){return add(p,new THREE.BoxGeometry(a,b,c),m,x,y,z)}
 const floor=add(scene,new THREE.PlaneGeometry(320,320),M.grass,0,0,0);floor.rotation.x=-Math.PI/2;
@@ -22,6 +33,38 @@ function house(x,z,variant=0){let g=new THREE.Group();g.position.set(x,0,z);scen
 for(let i=0;i<95;i++){let x=(Math.random()-.5)*260,z=(Math.random()-.5)*260;if(Math.abs(x)>14||Math.abs(z)>28){add(scene,new THREE.CylinderGeometry(.2,.35,2.2,8),M.wood,x,1.1,z);add(scene,new THREE.ConeGeometry(1.7,4,8),M.leaf,x,3.6,z);addBlocker(x,z,1.5,1.5)}}
 // Más casas y puestos para formar una aldea viva alrededor de la plaza.
 [[-18,-12],[18,-12],[-19,5],[19,5],[-16,22],[16,22],[-7,-22],[7,-22],[-30,-10],[30,-10],[-30,12],[30,12],[-22,30],[22,30]].forEach(([x,z],i)=>house(x,z,i+6));
+
+// Muralla de piedra de la aldea: deja dos entradas amplias alineadas con el camino.
+function villageWallSegment(x,z,length,alongX=true){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const span=length,depth=1.25;
+ cube(g,0,1.25,0,alongX?span:depth,2.5,alongX?depth:span,M.wall);
+ const count=Math.max(2,Math.floor(span/3.2));
+ for(let i=0;i<=count;i++){
+  const u=-span/2+i*span/count;
+  cube(g,alongX?u:0,2.72,alongX?0:u,alongX?.95:.95,.48,alongX?.95:.95,M.stone);
+  if(i%3===0){cube(g,alongX?u:0,3.05,alongX?0:u,1.15,.18,1.15,M.wall);}
+ }
+ addBlocker(x,z,alongX?span:depth,alongX?depth:span);
+ return g;
+}
+for(const z of [-35,35]){
+ villageWallSegment(-23,z,30,true);villageWallSegment(23,z,30,true);
+ for(const x of [-8,8]){const tower=new THREE.Group();tower.position.set(x,0,z);scene.add(tower);cube(tower,0,2,0,2.5,4,2.5,M.stone);cube(tower,0,4.1,0,3,.35,3,M.wall);addBlocker(x,z,3,3);}
+}
+for(const x of [-38,38])villageWallSegment(x,0,70,false);
+// Árboles, faroles y piedras de borde acompañan el camino sin invadir su centro.
+function roadsideTree(x,z,variant=0){
+ const trunk=add(scene,new THREE.CylinderGeometry(.22,.34,2.8,8),M.wood,x,1.4,z);
+ const crown=add(scene,new THREE.ConeGeometry(1.55+(variant%3)*.18,3.8,8),M.leaf,x,4.2,z);
+ crown.rotation.y=variant*.7;addBlocker(x,z,2.1,2.1);
+}
+for(let z=58,i=0;z>=-128;z-=13,i++){for(const side of [-1,1]){
+ const x=side*(8.5+(i%2)*1.2);roadsideTree(x,z,i+(side>0?1:0));
+ const post=add(scene,new THREE.CylinderGeometry(.12,.16,2.6,8),M.wood,side*6.8,.0,z+5);post.position.y=1.3;
+ const lamp=add(scene,new THREE.SphereGeometry(.22,10,8),M.gold,side*6.8,2.65,z+5);
+ const light=new THREE.PointLight(0xffd18a,.42,8);light.position.set(side*6.8,2.8,z+5);scene.add(light);
+}}
 function villageShop(x,z,label,color){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cube(g,0,1.15,0,4.4,2.3,3.6,M.wood);cube(g,0,2.35,0,5.2,.22,4.4,M.roof);for(let sx of [-2,2])cube(g,sx,1.4,1.7,.18,2.8,.18,M.gold);cube(g,0,1.55,1.86,3.4,.16,.16,M.gold);cube(g,0,.95,1.93,3.5,.75,.12,M.wall);for(let i=0;i<4;i++){let barrel=add(g,new THREE.CylinderGeometry(.32,.38,.75,10),i%2?M.roof:M.wood,-1.2+i*.8,.42,2.35);add(g,new THREE.TorusGeometry(.34,.035,6,12),M.gold,-1.2+i*.8,.42,2.35).rotation.x=Math.PI/2}let c=document.createElement('canvas');c.width=512;c.height=128;let cx=c.getContext('2d');cx.fillStyle='#2a2117';cx.fillRect(0,0,512,128);cx.strokeStyle=color;cx.lineWidth=8;cx.strokeRect(6,6,500,116);cx.fillStyle=color;cx.font='bold 48px Arial';cx.textAlign='center';cx.fillText(label,256,83);let tex=new THREE.CanvasTexture(c);add(g,new THREE.PlaneGeometry(3.5,.9),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}),0,3.05,2.0);addBlocker(x,z,5.5,4.8);return g}
 villageShop(-24,-2,'HERRERÍA','#f2c66d');villageShop(24,-2,'ALQUIMIA','#9fe7b0');villageShop(-24,16,'MERCADO','#f4d59a');villageShop(24,16,'POSADA','#e9b3a2');
 const villageNPCs=[];function makeVillager(x,z,color){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);let skin=mat(0xc58f68),cloth=mat(color),dark=mat(0x382b25),hair=mat(0x33251e);add(g,new THREE.SphereGeometry(.28,14,12),skin,0,1.62,0);add(g,new THREE.SphereGeometry(.29,12,10),hair,0,1.82,-.035);add(g,new THREE.CylinderGeometry(.3,.4,.82,12),cloth,0,.96,0);let arms=[];for(let side of [-1,1]){let a=new THREE.Group();a.position.set(side*.38,1.28,0);g.add(a);add(a,new THREE.CapsuleGeometry(.105,.48,4,8),cloth,0,-.22,0);add(a,new THREE.SphereGeometry(.11,8,8),skin,0,-.5,.02);arms.push(a)}let legs=[];for(let side of [-1,1]){let l=new THREE.Group();l.position.set(side*.15,.58,0);g.add(l);add(l,new THREE.CapsuleGeometry(.12,.52,4,8),dark,0,-.25,0);add(l,new THREE.BoxGeometry(.25,.14,.38),dark,0,-.52,.1);legs.push(l)}villageNPCs.push({g,homeX:x,homeZ:z,phase:Math.random()*6.28,dir:Math.random()<.5?-1:1,arms,legs});}
@@ -352,6 +395,7 @@ renderer.render(scene,camera)}
 // === ACTUALIZACIÓN 2.6: EQUIPO ARTICULADO Y PORTALES DE MAMPOSTERÍA ===
 let gearBootL=null,gearBootR=null,gearLegL=null,gearLegR=null;
 function applyGearVisuals(){
+ gearHeadGroup=gearChestGroup=null;
  if(!gearVisuals)return;
  while(gearVisuals.children.length){const o=gearVisuals.children[0];gearVisuals.remove(o);}
  gearBootL=gearBootR=gearLegL=gearLegR=null;
@@ -362,23 +406,23 @@ function applyGearVisuals(){
  const cloth=new THREE.MeshStandardMaterial({color:0x273b4d,roughness:.88});
  const put=(parent,geo,material,x,y,z)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;};
  if(equippedGear.head){
-  const helm=new THREE.Group();gearVisuals.add(helm);
-  put(helm,new THREE.SphereGeometry(.37,20,14,0,Math.PI*2,0,Math.PI*.58),steel,0,2.35,0);
-  put(helm,new THREE.BoxGeometry(.46,.13,.34),darkSteel,0,2.18,.12);
-  put(helm,new THREE.ConeGeometry(.075,.34,6),gold,0,2.69,0);
-  put(helm,new THREE.BoxGeometry(.08,.25,.08),gold,0,2.43,.32);
+  const helm=gearHeadGroup=new THREE.Group();helm.position.set(0,2.05,0);gearVisuals.add(helm);
+  put(helm,new THREE.SphereGeometry(.37,20,14,0,Math.PI*2,0,Math.PI*.58),steel,0,.16,0);
+  put(helm,new THREE.BoxGeometry(.46,.13,.34),darkSteel,0,-.01,.12);
+  put(helm,new THREE.ConeGeometry(.075,.34,6),gold,0,.50,0);
+  put(helm,new THREE.BoxGeometry(.08,.25,.08),gold,0,.24,.32);
  }
  if(equippedGear.chest){
-  const armor=new THREE.Group();gearVisuals.add(armor);
-  put(armor,new THREE.CapsuleGeometry(.43,.55,5,12),steel,0,1.43,0);
-  put(armor,new THREE.BoxGeometry(.78,.12,.48),darkSteel,0,1.67,.03);
-  put(armor,new THREE.BoxGeometry(.72,.09,.49),gold,0,1.16,.02);
+  const armor=gearChestGroup=new THREE.Group();armor.position.set(0,1.38,0);gearVisuals.add(armor);
+  put(armor,new THREE.CapsuleGeometry(.43,.55,5,12),steel,0,0,0);
+  put(armor,new THREE.BoxGeometry(.78,.12,.48),darkSteel,0,.24,.03);
+  put(armor,new THREE.BoxGeometry(.72,.09,.49),gold,0,-.24,.02);
   for(const side of [-1,1]){
-   const pauldron=put(armor,new THREE.SphereGeometry(.25,12,10),darkSteel,side*.48,1.72,0);
+   const pauldron=put(armor,new THREE.SphereGeometry(.25,12,10),darkSteel,side*.38,.28,0);
    pauldron.scale.set(1.2,.72,1.15);
-   put(armor,new THREE.BoxGeometry(.12,.38,.34),gold,side*.43,1.43,.04);
+   put(armor,new THREE.BoxGeometry(.12,.38,.34),gold,side*.34,0,.04);
   }
-  put(armor,new THREE.BoxGeometry(.58,.13,.5),leather,0,1.02,0);
+  put(armor,new THREE.BoxGeometry(.58,.13,.5),leather,0,-.36,0);
  }
  if(equippedGear.legs){
   gearLegL=new THREE.Group();gearLegR=new THREE.Group();
@@ -392,15 +436,15 @@ function applyGearVisuals(){
  }
  if(equippedGear.boots){
   gearBootL=new THREE.Group();gearBootR=new THREE.Group();
-  gearBootL.position.set(-.22,.85,0);gearBootR.position.set(.22,.85,0);
+  gearBootL.position.set(-.22,.12,0);gearBootR.position.set(.22,.12,0);
   gearVisuals.add(gearBootL,gearBootR);
   for(const g of [gearBootL,gearBootR]){
-   put(g,new THREE.BoxGeometry(.34,.42,.34),darkSteel,0,-.48,0);
-   put(g,new THREE.BoxGeometry(.39,.18,.57),leather,0,-.72,.12);
-   put(g,new THREE.BoxGeometry(.34,.09,.53),gold,0,-.82,.12);
-   put(g,new THREE.BoxGeometry(.3,.12,.12),steel,0,-.48,.2);
-   for(let strapY of [-.43,-.57]){const strap=put(g,new THREE.BoxGeometry(.365,.045,.36),gold,0,strapY,.01);strap.rotation.x=.04;}
-   put(g,new THREE.BoxGeometry(.16,.055,.08),steel,0,-.62,.29);
+   put(g,new THREE.BoxGeometry(.27,.24,.28),darkSteel,0,-.015,0);
+   put(g,new THREE.BoxGeometry(.32,.13,.43),leather,0,-.17,.10);
+   put(g,new THREE.BoxGeometry(.31,.045,.42),gold,0,-.245,.10);
+   put(g,new THREE.BoxGeometry(.22,.07,.07),steel,0,-.02,.16);
+   for(let strapY of [-.015,-.095]){const strap=put(g,new THREE.BoxGeometry(.29,.035,.29),gold,0,strapY,.01);strap.rotation.x=.04;}
+   put(g,new THREE.BoxGeometry(.16,.055,.08),steel,0,-.12,.27);
   }
  }
  if(equippedGear.weapon){
@@ -411,6 +455,39 @@ function applyGearVisuals(){
   put(swordModel,new THREE.CylinderGeometry(.055,.055,.32,8),leather,0,-.16,0);
   swordModel.position.set(.63,1.03,.12);swordModel.rotation.z=-.25;
  }
+}
+
+// Localiza huesos humanoides por nombre y sigue sus transformaciones para que
+// las piezas de armadura permanezcan pegadas al personaje animado.
+let gearHeadGroup=null,gearChestGroup=null,gearBoundModel=null;
+let gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null};
+function normalizedBoneName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+function bindGearBones(){
+ if(!classModel||gearBoundModel===classModel)return;
+ gearBoundModel=classModel;gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null};
+ const bones=[];classModel.traverse(o=>{if(o.isBone)bones.push(o)});
+ const pick=(tests)=>bones.find(b=>tests.some(t=>normalizedBoneName(b.name).includes(t)))||null;
+ gearRig.head=pick(['head']);
+ gearRig.chest=pick(['chest','spine2','spine1','upperchest']);
+ gearRig.leftFoot=pick(['leftfoot','footl','foot_left','leftankle']);
+ gearRig.rightFoot=pick(['rightfoot','footr','foot_right','rightankle']);
+ gearRig.leftLeg=pick(['leftupleg','leftthigh','thighl','leftleg','legl']);
+ gearRig.rightLeg=pick(['rightupleg','rightthigh','thighr','rightleg','legr']);
+}
+function syncGearGroup(group,bone,defaultPosition){
+ if(!group)return;
+ if(!bone){group.position.copy(defaultPosition);return;}
+ hero.updateMatrixWorld(true);const p=new THREE.Vector3();bone.getWorldPosition(p);hero.worldToLocal(p);group.position.copy(p);
+ const q=new THREE.Quaternion(),hq=new THREE.Quaternion();bone.getWorldQuaternion(q);hero.getWorldQuaternion(hq);group.quaternion.copy(hq.invert().multiply(q));
+}
+function syncGearToRig(){
+ if(!classModel)return;bindGearBones();
+ syncGearGroup(gearHeadGroup,gearRig.head,new THREE.Vector3(0,2.05,0));
+ syncGearGroup(gearChestGroup,gearRig.chest,new THREE.Vector3(0,1.38,0));
+ syncGearGroup(gearLegL,gearRig.leftLeg,new THREE.Vector3(-.22,.82,0));
+ syncGearGroup(gearLegR,gearRig.rightLeg,new THREE.Vector3(.22,.82,0));
+ syncGearGroup(gearBootL,gearRig.leftFoot,new THREE.Vector3(-.22,.12,0));
+ syncGearGroup(gearBootR,gearRig.rightFoot,new THREE.Vector3(.22,.12,0));
 }
 // Every portal gains a carved stone footing and individual voussoirs around its arch.
 const portalFactory=portal;
@@ -450,8 +527,10 @@ function addPortalMasonry(p){
 const gearStrideUpdate=loop;
 loop=function(){
  gearStrideUpdate();
- if(gearLegL){gearLegL.rotation.x=ll.rotation.x;gearLegR.rotation.x=rl.rotation.x;}
- if(gearBootL){gearBootL.rotation.x=ll.rotation.x;gearBootR.rotation.x=rl.rotation.x;}
+ if(!classModel){
+  if(gearLegL){gearLegL.rotation.x=ll.rotation.x;gearLegR.rotation.x=rl.rotation.x;}
+  if(gearBootL){gearBootL.rotation.x=ll.rotation.x;gearBootR.rotation.x=rl.rotation.x;}
+ }else syncGearToRig();
 };
 
 loadGame();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
