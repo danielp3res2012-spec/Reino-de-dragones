@@ -20,7 +20,7 @@ small{color:#b9c5ce}
 </head>
 <body>
 <div id="loader"><main><h2>REINO DE DRAGONES 3D</h2><p id="msg">Cargando el juego...</p><progress id="bar" max="100" value="0"></progress><p><small>Preparando el mundo. No cierres esta página mientras carga.</small></p></main></div>
-<iframe id="game" title="Reino de Dragones 3D" allow="autoplay; fullscreen; gamepad" sandbox="allow-scripts allow-same-origin"></iframe>
+<iframe id="game" title="Reino de Dragones 3D" allow="autoplay; fullscreen; gamepad; orientation-lock" allowfullscreen sandbox="allow-scripts allow-same-origin allow-orientation-lock"></iframe>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -46,8 +46,41 @@ if ('serviceWorker' in navigator) {
   }
   const html=chunks.join('');
   const frame=document.getElementById('game');
-  frame.srcdoc=html;
-  frame.addEventListener('load',()=>{document.getElementById('loader').style.display='none';frame.style.display='block';},{once:true});
+  const bootGuard = `
+  <script>
+  (() => {
+    let startupError = null;
+    const report = (message) => {
+      startupError = String(message || 'Error desconocido');
+      try { parent.postMessage({type:'REINO_GAME_ERROR',message:startupError}, '*'); } catch (_) {}
+    };
+    addEventListener('error', e => report(e.message || e.error || 'Error de JavaScript'));
+    addEventListener('unhandledrejection', e => report(e.reason && (e.reason.stack || e.reason.message) || e.reason || 'Promesa rechazada'));
+    addEventListener('load', () => {
+      setTimeout(() => {
+        try { parent.postMessage({type:startupError?'REINO_GAME_ERROR':'REINO_GAME_READY',message:startupError}, '*'); } catch (_) {}
+      }, 1200);
+    }, {once:true});
+  })();
+  <\/script>`;
+  frame.srcdoc=html.replace('</body>', bootGuard+'</body>');
+  window.addEventListener('message', event => {
+    if(event.source !== frame.contentWindow) return;
+    if(event.data && event.data.type === 'REINO_GAME_READY') {
+      document.getElementById('loader').style.display='none';
+      frame.style.display='block';
+    } else if(event.data && event.data.type === 'REINO_GAME_ERROR') {
+      document.getElementById('msg').textContent='No se pudo iniciar el motor 3D. Detalle: '+event.data.message;
+      document.getElementById('bar').style.display='none';
+    }
+  });
+  frame.addEventListener('load',()=>{
+    setTimeout(()=>{
+      if(frame.style.display!=='block' && document.getElementById('bar').style.display!=='none') {
+        document.getElementById('msg').textContent='El juego está tardando en iniciar. Comprueba la conexión y vuelve a cargar.';
+      }
+    },7000);
+  },{once:true});
  }catch(e){
   document.getElementById('msg').textContent='Error: '+e.message+'. Comprueba la conexión y vuelve a cargar la página.';
  }
