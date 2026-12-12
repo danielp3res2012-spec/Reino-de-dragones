@@ -95,14 +95,25 @@ const rug=add(castle,new THREE.PlaneGeometry(7,18),rugMat,0,.04,5);rug.rotation.
 cube(castle,-23,5,0,2,10,42,M.wall);cube(castle,23,5,0,2,10,42,M.wall);cube(castle,0,5,21,48,10,2,M.wall);
 // Frente con hueco de entrada amplio.
 cube(castle,-14,5,-21,20,10,2,M.wall);cube(castle,14,5,-21,20,10,2,M.wall);cube(castle,0,10,-21,8,2,2,M.wall);
+// Adarve perimetral del castillo: pasillo superior y parapetos almenados.
+for(const x of [-23,23]){
+ cube(castle,x,10.18,0,3,.38,42,stoneLight);
+ for(let z=-20;z<=20;z+=4)cube(castle,x,10.95,z,1.15,1.15,1.25,stoneLight);
+}
+cube(castle,0,10.18,21,48,.38,3,stoneLight);
+for(let x=-22;x<=22;x+=4)cube(castle,x,10.95,21,1.2,1.15,1.15,stoneLight);
+for(const x of [-14,14]){
+ cube(castle,x,10.18,-21,20,.38,3,stoneLight);
+ for(let u=-9;u<=9;u+=4)cube(castle,x+u,10.95,-21,1.15,1.15,1.15,stoneLight);
+}
 // Torres de esquina y almenas.
 function tower(x,z,h=17){let t=add(castle,new THREE.CylinderGeometry(3,3.5,h,14),stoneLight,x,h/2,z);add(castle,new THREE.ConeGeometry(4.2,5,8),M.roof,x,h+2.5,z);add(castle,new THREE.CylinderGeometry(2.1,2.1,.5,12),goldTrim,x,h-1,z)}
 tower(-23,-21,19);tower(23,-21,19);tower(-23,21,17);tower(23,21,17);
 // Puerta de dos hojas con bisagras: gira hacia dentro, no teletransporta al jugador.
 const doorLeft=new THREE.Group();doorLeft.position.set(-4,0,-20.7);castle.add(doorLeft);
-cube(doorLeft,2,4,0,4,8,.55,woodDark);for(let y=1;y<8;y+=2)cube(doorLeft,2,y,.31,3.7,.12,.08,goldTrim);
+cube(doorLeft,2,3.35,0,4,6.7,.55,woodDark);for(let y=1;y<6.5;y+=2)cube(doorLeft,2,y,.31,3.7,.12,.08,goldTrim);
 const doorRight=new THREE.Group();doorRight.position.set(4,0,-20.7);castle.add(doorRight);
-cube(doorRight,-2,4,0,4,8,.55,woodDark);for(let y=1;y<8;y+=2)cube(doorRight,-2,y,.31,3.7,.12,.08,goldTrim);
+cube(doorRight,-2,3.35,0,4,6.7,.55,woodDark);for(let y=1;y<6.5;y+=2)cube(doorRight,-2,y,.31,3.7,.12,.08,goldTrim);
 // Herrajes y antorchas de la entrada.
 for(let x of [-4,4]){cube(castle,x,4.3,-19.7,.25,1.1,.25,goldTrim);}
 // Gran salón interior, con puerta interior, columnas, vigas, trono y velas.
