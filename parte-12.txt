@@ -2,7 +2,7 @@
 let CLASS_ASSET_CACHE={};
 async function getClassAsset(name){if(CLASS_ASSET_CACHE[name])return CLASS_ASSET_CACHE[name];const b=Uint8Array.from(atob(CLASS_ASSET_GZIP[name]||CLASS_ASSET_GZIP.Warrior),c=>c.charCodeAt(0));if(!window.DecompressionStream)throw new Error("Este navegador no admite carga comprimida de modelos");const stream=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"));const obj=JSON.parse(await new Response(stream).text());CLASS_ASSET_CACHE[name]=obj;return obj;}
 
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x829eae);scene.fog=new THREE.Fog(0x829eae,75,250);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x829eae);scene.fog=new THREE.Fog(0x829eae,95,380);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
 let renderer;try{renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});}catch(err){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:9999;background:#101820;color:white;padding:24px;font:16px Arial;display:grid;place-items:center;text-align:center';d.innerHTML='<div><h2>Tu navegador no pudo iniciar WebGL</h2><p>Actualiza Chrome y comprueba que la aceleración gráfica esté disponible.</p></div>';document.body.appendChild(d);throw err;}renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.1));renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x526044,2));
@@ -22,11 +22,27 @@ addSurfaceTexture(M.grass,'grass',24,24);addSurfaceTexture(M.path,'path',5,30);a
 
 function add(parent,g,m,x,y,z){let o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 function cube(p,x,y,z,a,b,c,m){return add(p,new THREE.BoxGeometry(a,b,c),m,x,y,z)}
-const floor=add(scene,new THREE.PlaneGeometry(320,320),M.grass,0,0,0);floor.rotation.x=-Math.PI/2;
+const worldGrassMaterial=M.grass.clone();worldGrassMaterial.map=M.grass.map.clone();worldGrassMaterial.map.repeat.set(90,255);worldGrassMaterial.bumpMap=worldGrassMaterial.map;
+const floor=add(scene,new THREE.PlaneGeometry(1200,3400),worldGrassMaterial,0,-.09,-950);floor.rotation.x=-Math.PI/2;
 const road=add(scene,new THREE.PlaneGeometry(10,210),M.path,0,.025,-30);road.rotation.x=-Math.PI/2;
+const worldRoad=add(scene,new THREE.PlaneGeometry(12,1780),M.path,0,.012,-930);worldRoad.rotation.x=-Math.PI/2;
 // Colisiones del mundo: las casas, árboles, rocas y murallas son sólidos.
 const obstacles=[];
-function addBlocker(x,z,w,d){obstacles.push({x,z,w,d})}
+function addBlocker(x,z,w,d,maxY=Infinity){obstacles.push({x,z,w,d,maxY})}
+function createBlendedBiomeGround(colorHex,centerZ){
+ const geometry=new THREE.PlaneGeometry(260,260,32,32);
+ const positions=geometry.attributes.position,colors=[];
+ const grassColor=new THREE.Color(0x3f7137),biomeColor=new THREE.Color(colorHex);
+ for(let i=0;i<positions.count;i++){
+  const radius=Math.min(1,Math.hypot(positions.getX(i),positions.getY(i))/130);
+  const blend=THREE.MathUtils.smoothstep(radius,.5,1);
+  const color=biomeColor.clone().lerp(grassColor,blend);
+  colors.push(color.r,color.g,color.b);
+ }
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96}));
+ mesh.rotation.x=-Math.PI/2;mesh.position.set(0,-.045,centerZ);mesh.receiveShadow=true;scene.add(mesh);return mesh;
+}
 // Pueblo y decoración
 function house(x,z,variant=0){let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const palettes=[0xd2b78c,0x9bb6a0,0xc58e76,0x9daec5,0xd4c77d,0xb9a0c8];let floors=variant%5===0?3:variant%3===0?2:1;let facade=mat(palettes[variant%palettes.length]),roof=mat([0x68433a,0x46556a,0x5d6744,0x7a5142][variant%4]),door=mat(0x493023),trim=mat(0xf0dfbd);let h=floors*2.45;cube(g,0,h/2,0,5.2,h,4.4,facade);for(let y=1.15;y<h;y+=2.45){cube(g,0,y,2.23,.92,1.95,.12,door);for(let wx of [-1.65,1.65]){cube(g,wx,y+.55,2.23,.85,.9,.12,trim);cube(g,wx,y+.55,2.30,.08,.85,.05,M.metal);cube(g,wx,y+.55,2.30,.8,.07,.05,M.metal)}}let roofBase=h+.12;let r=add(g,new THREE.ConeGeometry(3.9,2.1,4),roof,0,roofBase+1,0);r.rotation.y=Math.PI/4;cube(g,0,roofBase,0,5.8,.22,4.9,trim);for(let x0 of [-2.25,2.25])cube(g,x0,h/2,0,.16,h+.2,4.65,trim);addBlocker(x,z,6.2,5.2);return g}
 [[-9,-5],[9,-5],[-11,8],[11,8],[-8,19],[9,19]].forEach((p,i)=>house(...p,i));
@@ -141,17 +157,17 @@ const caveX=34,caveZ=-34;
 const villageGate=portal(caveX,caveZ-11),exitGate=portal(16,-438),nextZoneGate=portal(12,-505),zoneTwoReturn=portal(16,-720);
 const zoneNextGates={3:portal(12,-820),4:portal(12,-1070),5:portal(12,-1320)},zonePrevGates={3:portal(-14,-930),4:portal(-14,-1180),5:portal(-14,-1430)};
 let regionGates={};
-function buildRegionGate(z,n){const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);const stone=mat(0x625b50,.92),metal=mat(0x343b43,.55),gold=mat(0xb88b43,.5);for(const x of [-8,8]){cube(g,x,3,0,1.3,6,1.5,stone);cube(g,x,6.1,0,2,.55,2.1,gold)}cube(g,0,6.2,0,18,.8,2,stone);const bars=new THREE.Group();g.add(bars);for(let x=-6.5;x<=6.5;x+=1.3)cube(bars,x,2.8,0,.22,5.2,.3,metal);cube(bars,0,.35,0,14,.35,.45,metal);return {g,bars,z,next:n}}
+function buildRegionGate(z,n){const g=new THREE.Group();g.position.set(0,0,z);scene.add(g);const stone=mat(0x625b50,.92),metal=mat(0x343b43,.55),gold=mat(0xb88b43,.5);for(const x of [-8,8]){cube(g,x,3,0,1.3,6,1.5,stone);cube(g,x,6.1,0,2,.55,2.1,gold)}cube(g,0,6.2,0,18,.8,2,stone);const bars=new THREE.Group();g.add(bars);for(let x=-6.5;x<=6.5;x+=1.3)cube(bars,x,2.8,0,.22,5.2,.3,metal);cube(bars,0,.35,0,14,.35,.45,metal);bars.visible=false;return {g,bars,z,next:n}}
 for(let n=2;n<=5;n++)regionGates[n]=buildRegionGate([-650,-925,-1175,-1425][n-2],n);
 let inCastleWorld=false,inGrandCity=false,allRegionsComplete=false,zoneIndex=1,worldProgress=1,bossChest=null,bossChestOpened=false,cityPortal=null,cityReturnPortal=null,lootItems=[],equippedGear={weapon:null,head:null,chest:null,legs:null,boots:null};let doorAngle=0,doorTarget=0,doorUnlocked=false,bossStarted=false;
 // Suelo y paisaje de la segunda zona, separado del pueblo y del castillo.
-const zoneTwoGround=add(scene,new THREE.PlaneGeometry(260,260),mat(0x555c49),0,-.04,-800);zoneTwoGround.rotation.x=-Math.PI/2;const zoneTwoPath=add(scene,new THREE.PlaneGeometry(11,95),mat(0x82735b),0,.01,-760);zoneTwoPath.rotation.x=-Math.PI/2;
+const zoneTwoGround=createBlendedBiomeGround(0x555c49,-800);const zoneTwoPath=add(scene,new THREE.PlaneGeometry(11,95),mat(0x82735b),0,.01,-760);zoneTwoPath.rotation.x=-Math.PI/2;
 for(let i=0;i<48;i++){let x=(Math.random()-.5)*210,z=-800+(Math.random()-.5)*210;let rock=add(scene,new THREE.DodecahedronGeometry(1+Math.random()*2,0),mat(0x65645c),x,.7,z);rock.scale.y=.7;}
 // Biomas desbloqueables: cementerio sombrío, tundra helada y tierras volcánicas.
 const zoneDefs={3:{name:'Cementerio Sombrío',center:-1050,ground:0x242b35,path:0x45434a},4:{name:'Tundra Helada',center:-1300,ground:0x9ab8c8,path:0xd8e8ed},5:{name:'Tierras Volcánicas',center:-1550,ground:0x392a28,path:0x8e4930}};
 // Los portales de regreso de cada bioma llevan a la aldea; el portal de la cueva cambia al siguiente destino desbloqueado.
 zonePrevGates[3].g.position.set(16,0,-970);zonePrevGates[4].g.position.set(16,0,-1220);zonePrevGates[5].g.position.set(16,0,-1470);
-for(const [id,d] of Object.entries(zoneDefs)){let gr=add(scene,new THREE.PlaneGeometry(260,260),mat(d.ground),0,-.045,d.center);gr.rotation.x=-Math.PI/2;let pa=add(scene,new THREE.PlaneGeometry(12,100),mat(d.path),0,.012,d.center+48);pa.rotation.x=-Math.PI/2;for(let i=0;i<42;i++){let x=(Math.random()-.5)*205,z=d.center+(Math.random()-.5)*205;if(id==='3'){let stem=add(scene,new THREE.CylinderGeometry(.12,.18,2.2,7),mat(0x514c50),x,1.1,z);add(scene,new THREE.BoxGeometry(1.1,.18,.22),mat(0x77717a),x,1.65,z);addBlocker(x,z,1,1)}else if(id==='4'){add(scene,new THREE.ConeGeometry(1.3,3.5,6),mat(0xdcebf1),x,1.7,z)}else{add(scene,new THREE.DodecahedronGeometry(1.2,0),mat(0x6d3027),x,.8,z)}}}
+for(const [id,d] of Object.entries(zoneDefs)){let gr=createBlendedBiomeGround(d.ground,d.center);let pa=add(scene,new THREE.PlaneGeometry(12,100),mat(d.path),0,.012,d.center+48);pa.rotation.x=-Math.PI/2;for(let i=0;i<42;i++){let x=(Math.random()-.5)*205,z=d.center+(Math.random()-.5)*205;if(id==='3'){let stem=add(scene,new THREE.CylinderGeometry(.12,.18,2.2,7),mat(0x514c50),x,1.1,z);add(scene,new THREE.BoxGeometry(1.1,.18,.22),mat(0x77717a),x,1.65,z);addBlocker(x,z,1,1)}else if(id==='4'){add(scene,new THREE.ConeGeometry(1.3,3.5,6),mat(0xdcebf1),x,1.7,z)}else{add(scene,new THREE.DodecahedronGeometry(1.2,0),mat(0x6d3027),x,.8,z)}}}
 // Nuevos detalles ambientales para que cada región tenga una identidad visual propia.
 function addBiomeLandmarks(){
  const bark=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
@@ -282,7 +298,7 @@ function saveGame(){
   if($('saveStatus'))$('saveStatus').textContent='Guardado automático activo';
  }catch(e){if($('saveStatus'))$('saveStatus').textContent='No se pudo guardar en este navegador';}
 }
-function restoreProgressionGates(){for(let n=2;n<=5;n++)if(regionGates[n])regionGates[n].bars.visible=worldProgress<n;}
+function restoreProgressionGates(){for(let n=2;n<=5;n++)if(regionGates[n])regionGates[n].bars.visible=false;}
 function loadGame(){
  try{
   const raw=localStorage.getItem('reino_dragones_save_v18');if(!raw)return;
