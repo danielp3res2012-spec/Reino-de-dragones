@@ -35,8 +35,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: package.json
 
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
@@ -59,8 +57,8 @@ jobs:
           import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           manifest = p.read_text()
-          pattern = r'(<activity\\b(?=[^>]*android:name="\\.MainActivity")[^>]*)(>)'
-          updated, count = re.subn(pattern, r'\\1 android:screenOrientation="landscape"\\2', manifest, count=1)
+          pattern = r'(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*)(>)'
+          updated, count = re.subn(pattern, r'\1 android:screenOrientation="landscape"\2', manifest, count=1)
           if count != 1:
               raise SystemExit("No se encontró MainActivity para fijar la orientación horizontal.")
           p.write_text(updated)
