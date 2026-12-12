@@ -1,0 +1,6 @@
+{
+  "appId": "com.reinodedragones.game",
+  "appName": "Reino de Dragones",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
