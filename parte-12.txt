@@ -301,7 +301,7 @@ for(let i=0;i<4;i++){add(la,new THREE.CapsuleGeometry(.035,.13,3,6),M.skin,-.1+i
 add(la,new THREE.CylinderGeometry(.4,.4,.12,8),M.gold,-.04,-.55,.2).rotation.x=Math.PI/2;
 // Obstáculos simples alrededor del castillo y límites
 function blocked(x,z,playerY=0){
- for(let n=2;n<=5;n++){const gate=regionGates[n];if(gate&&gate.bars.visible&&Math.abs(z-gate.z)<.85&&Math.abs(x)<7.15)return true;}
+ for(let n=2;n<=5;n++){const gate=regionGates[n];if(gate&&gate.bars.visible&&Math.abs(z-gate.z)<1.05&&Math.abs(x)<9.4)return true;}
  for(const o of obstacles){
   if(Number.isFinite(o.maxY)&&playerY>o.maxY+.12)continue;
   let qx=THREE.MathUtils.clamp(x,o.x-o.w/2,o.x+o.w/2),qz=THREE.MathUtils.clamp(z,o.z-o.d/2,o.z+o.d/2);
