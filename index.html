@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reino de Dragones 3D · Actualización 2.9</title>
+<title>Reino de Dragones 3D · Actualización 3.0</title>
 <style>
 body{margin:0;background:#101820;color:white;font:16px Arial;display:grid;place-items:center;min-height:100vh;text-align:center}
 main{max-width:520px;padding:24px}
@@ -24,8 +24,8 @@ small{color:#b9c5ce}
  let completed=0;
  async function loadPart(i){
   const n=String(i+1).padStart(2,'0');
-  let r=await fetch('./parte-'+n+'.txt?v=2.9');
-  if(!r.ok)r=await fetch('./parte-'+n+'.txt?v=2.9&retry=1');
+  let r=await fetch('./parte-'+n+'.txt?v=3.0');
+  if(!r.ok)r=await fetch('./parte-'+n+'.txt?v=3.0&retry=1');
   if(!r.ok)throw new Error('No se pudo cargar la parte '+(i+1)+' ('+r.status+')');
   chunks[i]=await r.text();
   completed++;
