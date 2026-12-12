@@ -611,6 +611,12 @@ $('panelContent').addEventListener('click',e=>{
   applyHudPrefs(false);
  }
 });
+$('panelContent').addEventListener('click',e=>{
+ if(e.target.id==='saveNow'){saveGame();say('Partida guardada.')}
+ if(e.target.id==='loadNow'){loadGame();hud();say('Partida cargada.')}
+ if(e.target.id==='openClassChange'&&level>=classUpgradeAt){$('panel').style.display='none';showClassPicker(true)}
+ if(e.target.id==='upgradeClass'&&level>=classUpgradeAt){maxMp+=10;mp=maxMp;classUpgradeAt=Math.max(classUpgradeAt,Math.floor(level/30+1)*30);hud();saveGame();say('¡Clase mejorada! +10 MP máximo.');$('settingsBtn').click()}
+});
 function showClassPicker(isChange){classPickerIsChange=isChange;$('classSelectTitle').textContent=isChange?'Cambiar de clase':'Elige tu clase inicial';$('classSelectText').textContent=isChange?'Elige una nueva clase. Tu personaje conservará su nivel y progreso.':'Esta será tu clase inicial y quedará guardada. Podrás cambiarla o mejorarla al llegar al nivel 30.';$('cancelClassChange').style.display=isChange?'inline-block':'none';$('classChoices').innerHTML=Object.keys(classData).map(c=>`<button data-pick-class="${c}">${c}<br><small>MP ${classData[c].mp}</small></button>`).join('');$('classSelectOverlay').style.display='flex';}
 $('classChoices').addEventListener('click',e=>{let c=e.target.closest('[data-pick-class]')?.dataset.pickClass;if(!c)return;if(classPickerIsChange&&level<classUpgradeAt)return;if(classPickerIsChange)classUpgradeAt=(Math.floor(level/30)+1)*30;heroClass=c;maxMp=classData[c].mp+(level>=30?Math.floor(level/30)*10:0);mp=maxMp;classChosen=true;M.armor.color.setHex(classData[c].color);loadClassModel(c);$('classSelectOverlay').style.display='none';hud();saveGame();say('Clase seleccionada: '+c);});
 $('cancelClassChange').onclick=()=>{$('classSelectOverlay').style.display='none'};
