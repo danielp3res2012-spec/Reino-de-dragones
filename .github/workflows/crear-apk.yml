@@ -24,7 +24,20 @@ jobs:
         run: |
           mkdir -p www/assets
           cp index.html parte-*.txt www/
-          cp assets/app-icon.jpg www/assets/
+          cp assets/app-icon.webp www/assets/
+      - name: Comprobar sintaxis del juego
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          parts = sorted(Path(".").glob("parte-*.txt"))
+          page = "".join(p.read_text(encoding="utf-8") for p in parts)
+          module = re.search(r'<script type="module">(.*?)</script>', page, re.S)
+          if not module:
+              raise SystemExit("No se encontró el módulo principal del juego")
+          Path("/tmp/reino-game-check.mjs").write_text(module.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/reino-game-check.mjs
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
       - name: Crear proyecto Android
@@ -47,7 +60,7 @@ jobs:
           source = source[:match.start()] + tag + source[match.end():]
           manifest.write_text(source, encoding="utf-8")
 
-          original = Image.open("assets/app-icon.jpg").convert("RGBA")
+          original = Image.open("assets/app-icon.webp").convert("RGBA")
           res = Path("android/app/src/main/res")
           for density, size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
               folder = res / ("mipmap-" + density)
