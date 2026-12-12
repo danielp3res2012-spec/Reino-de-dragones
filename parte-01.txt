@@ -12,13 +12,13 @@ button{color:white;background:#263d2b;border:1px solid #b5c99e;border-radius:12p
 @media(orientation:portrait){#rotate{display:flex}}
 #top{position:fixed;top:10px;right:10px;left:auto;transform:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:9;pointer-events:none}.stat{min-width:76px;text-align:center;padding:7px 9px;font-size:13px;box-shadow:0 2px 8px #0008}
 .stat,#mission{background:#17251ded;padding:8px 11px;border:1px solid #82977c;border-radius:10px;font-weight:bold}
-#mission{position:fixed;top:10px;left:10px;right:auto;z-index:5;font-size:11px;max-width:min(190px,34vw);max-height:92px;overflow:auto}
+#mission{position:fixed;top:145px;left:10px;right:auto;z-index:5;font-size:10px;max-width:min(190px,28vw);max-height:82px;overflow:auto}
 #playerLabel{position:fixed;z-index:4;pointer-events:none;text-align:center;font-weight:bold;text-shadow:1px 2px 4px black}
 #health{width:100px;height:9px;background:#541b1b;border-radius:8px;overflow:hidden;margin-top:4px}
 #healthFill{height:100%;width:100%;background:#28db62}
 #joystick{position:fixed;bottom:18px;left:20px;height:112px;width:112px;border-radius:50%;background:#ffffff30;border:2px solid #ffffff90;z-index:8;touch-action:none}
 #stick{position:absolute;left:31px;top:31px;height:46px;width:46px;border-radius:50%;background:#eee;pointer-events:none}
-#spell,#special{position:fixed;right:25px;width:66px;height:58px;border-radius:16px;z-index:8;font-size:13px;background:#294e9a}#spell{bottom:116px}#special{bottom:182px;background:#65429a}#storeBtn,#auctionBtn{position:fixed;left:10px;top:52px;z-index:9;font-size:12px;padding:8px}#auctionBtn{top:91px;background:#555}#attack{position:fixed;right:22px;bottom:20px;width:86px;height:86px;border-radius:50%;background:#a52e25;font-size:18px;z-index:8}
+#spell,#special{position:fixed;right:25px;width:66px;height:58px;border-radius:16px;z-index:8;font-size:13px;background:#294e9a}#spell{bottom:116px}#special{bottom:182px;background:#65429a}#storeBtn,#auctionBtn{position:fixed;left:10px;top:58px;z-index:9;font-size:12px;padding:8px}#auctionBtn{top:100px;background:#555}#attack{position:fixed;right:22px;bottom:20px;width:86px;height:86px;border-radius:50%;background:#a52e25;font-size:18px;z-index:8}
 #interact{position:fixed;right:118px;bottom:34px;display:none;z-index:8;background:#7652a5}
 #menuButtons{position:fixed;left:10px;top:9px;display:flex;gap:5px;z-index:9}
 #message{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:10;background:#17251df0;border:1px solid #c2d4a5;border-radius:12px;padding:14px 20px;display:none;text-align:center}
@@ -26,7 +26,7 @@ button{color:white;background:#263d2b;border:1px solid #b5c99e;border-radius:12p
 #close{float:right}
 #classSelectOverlay{display:none;position:fixed;inset:0;z-index:10000;background:#08130ff2;color:#fff;align-items:center;justify-content:center;padding:18px;font-family:Arial}#classSelectCard{width:min(680px,100%);max-height:90vh;overflow:auto;background:#1c3027;border:2px solid #c2a45e;border-radius:18px;padding:20px;text-align:center}#classChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}#classChoices button{min-height:58px;font-size:15px;background:#385842;border:1px solid #d6c28c}#classSelectCard p{line-height:1.45}.gearRow,.gearSlot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;margin:7px 0;background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;font-size:12px}.gearRow button,.gearSlot button{min-height:34px;padding:5px 10px;font-size:12px;white-space:nowrap}.gearRow span{min-width:0;overflow-wrap:anywhere}
 
-#worldProgress{position:fixed;top:112px;left:10px;transform:none;width:min(190px,34vw);z-index:7;background:rgba(12,18,24,.78);border:1px solid #a88a4b;border-radius:10px;padding:6px 9px;color:#fff;font-size:10px;pointer-events:none}.progressHead{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.progressTrack{height:8px;background:#27313a;border-radius:8px;overflow:hidden;border:1px solid #65717b}.progressTrack>div{height:100%;width:20%;background:linear-gradient(90deg,#39a8d6,#d5b34c);transition:width .35s}
+#worldProgress{position:fixed;top:10px;left:50%;transform:translateX(-50%);width:min(320px,38vw);z-index:7;background:rgba(12,18,24,.88);border:1px solid #c5a45e;border-radius:10px;padding:7px 11px;color:#fff;font-size:11px;pointer-events:none;box-shadow:0 3px 12px #0009}.progressHead{display:flex;justify-content:space-between;gap:8px;margin-bottom:5px}.progressTrack{height:8px;background:#27313a;border-radius:8px;overflow:hidden;border:1px solid #65717b}.progressTrack>div{height:100%;width:20%;background:linear-gradient(90deg,#39a8d6,#d5b34c);transition:width .35s}
 </style>
 </head>
 <body>
