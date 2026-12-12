@@ -364,7 +364,7 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04
 let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
 let dx=(rx*mx+fx*(-my))*6*dt,dz=(rz*mx+fz*(-my))*6*dt;
 let nx=hero.position.x+dx,nz=hero.position.z+dz;
-if(!blocked(nx,hero.position.z))hero.position.x=nx;let proposedZ=nz;const gateBounds=[-650,-925,-1175,-1425];for(let n=2;n<=5;n++){let boundary=gateBounds[n-2];if(worldProgress<n&&hero.position.z>boundary&&proposedZ<=boundary)proposedZ=boundary+.9;}if(!blocked(hero.position.x,proposedZ))hero.position.z=proposedZ;let newZone=hero.position.z>-650?1:hero.position.z>-925?2:hero.position.z>-1175?3:hero.position.z>-1425?4:5;if(newZone<=worldProgress){zoneIndex=newZone;inCastleWorld=hero.position.z<-350;}
+if(!blocked(nx,hero.position.z))hero.position.x=nx;let proposedZ=nz;const gateBounds=[-650,-925,-1175,-1425];for(let n=2;n<=5;n++){let boundary=gateBounds[n-2];if(worldProgress<n&&hero.position.z>boundary&&proposedZ<=boundary)proposedZ=boundary+.9;}if(!blocked(hero.position.x,proposedZ))hero.position.z=proposedZ;let newZone=hero.position.z>-650?1:hero.position.z>-925?2:hero.position.z>-1175?3:hero.position.z>-1425?4:5;if(!inGrandCity&&newZone<=worldProgress){zoneIndex=newZone;inCastleWorld=hero.position.z<-350;}
 let moving=Math.abs(mx)+Math.abs(my)>.1;if(moving){hero.rotation.y=Math.atan2(dx,dz);ll.rotation.x=Math.sin(t)*.65;rl.rotation.x=-Math.sin(t)*.65;la.rotation.x=-Math.sin(t)*.35;ra.rotation.x=Math.sin(t)*.35;playHeroAnim('Run')}else{ll.rotation.x=rl.rotation.x=la.rotation.x=ra.rotation.x=0;playHeroAnim('Idle')}if(heroMixer)heroMixer.update(dt);doorAngle=THREE.MathUtils.damp(doorAngle,doorTarget,3.2,dt);doorLeft.rotation.y=doorAngle;doorRight.rotation.y=-doorAngle;flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(t*4+i)*.2;});if(zoneIndex===1&&battle&&doorUnlocked&&!bossStarted&&hero.position.z<-482&&hero.position.z>-520&&Math.abs(hero.position.x)<12)bossSpawn();if(zoneIndex===2&&battle&&!bossStarted&&hero.position.z<-770&&hero.position.z>-800&&Math.abs(hero.position.x)<16)bossSpawn();if(zoneIndex>=3&&battle&&!bossStarted&&hero.position.z<zoneDefs[zoneIndex].center-35&&hero.position.z>zoneDefs[zoneIndex].center-75&&Math.abs(hero.position.x)<18)bossSpawn();
 for(const n of villageNPCs){n.phase+=dt*.75;let tx=n.homeX+Math.sin(n.phase)*2.8,tz=n.homeZ+Math.cos(n.phase*.7)*1.8;if(!blocked(tx,tz)){n.g.position.x=tx;n.g.position.z=tz;}else n.phase+=dt*2;n.g.rotation.y=Math.atan2(Math.cos(n.phase),-Math.sin(n.phase));let walk=Math.sin(n.phase*3)*.45;n.legs[0].rotation.x=walk;n.legs[1].rotation.x=-walk;n.arms[0].rotation.x=-walk*.65;n.arms[1].rotation.x=walk*.65;}
 
@@ -516,7 +516,7 @@ function addPortalMasonry(p){
  const cityPortalCore=new THREE.Mesh(new THREE.CircleGeometry(2.05,40),new THREE.MeshBasicMaterial({color:0x176b9b,transparent:true,opacity:.72,side:THREE.DoubleSide}));cityPortalCore.position.set(0,2.6,0);cityPortalGroup.add(cityPortalCore);
  for(const x of [-2.55,2.55]){const p=new THREE.Mesh(new THREE.BoxGeometry(.55,5.4,.8),cityPortalFrame);p.position.set(x,2.7,0);cityPortalGroup.add(p);}
  const cityPortalTop=new THREE.Mesh(new THREE.BoxGeometry(5.7,.6,.9),cityPortalFrame);cityPortalTop.position.y=5.45;cityPortalGroup.add(cityPortalTop);
- cityPortal=cityPortalGroup;cityPortal.visible=allRegionsComplete;
+ cityPortal=cityPortalGroup;cityPortal.visible=allRegionsComplete&&!inGrandCity;
  // Ciudad amurallada, con plaza, torres, calles y edificios de piedra.
  const grandCity=new THREE.Group();grandCity.position.set(0,0,-1900);scene.add(grandCity);
  const cityStone=mat(0x777b80,.9),cityRoof=mat(0x394b60,.85),cityGold=mat(0xb68b45,.55),cityRoad=mat(0x77716a,.95);
@@ -531,7 +531,7 @@ function addPortalMasonry(p){
  // Acceso de regreso desde la ciudad al mundo de las cinco regiones.
  cityReturnPortal=new THREE.Group();cityReturnPortal.position.set(0,0,-1740);scene.add(cityReturnPortal);
  const returnRing=new THREE.Mesh(new THREE.TorusGeometry(2,.18,10,40),new THREE.MeshBasicMaterial({color:0xffc45a}));returnRing.position.y=2.3;cityReturnPortal.add(returnRing);
- cityReturnPortal.visible=false;
+ cityReturnPortal.visible=inGrandCity;
 
 // Keep leg armor and boots aligned with the animated stride.
 const gearStrideUpdate=loop;
