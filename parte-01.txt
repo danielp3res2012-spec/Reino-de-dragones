@@ -101,7 +101,7 @@ button{color:white;background:#263d2b;border:1px solid #b5c99e;border-radius:12p
  width:clamp(96px,14vw,124px);
  height:clamp(96px,14vw,124px);
 }
-#stick{left:50%;top:50%;transform:translate(-50%,-50%);width:40%;height:40%}
+#stick{left:calc(50% - 20px);top:calc(50% - 20px);transform:none;width:40px;height:40px}
 #attack{
  right:max(16px,env(safe-area-inset-right));
  bottom:max(16px,env(safe-area-inset-bottom));
