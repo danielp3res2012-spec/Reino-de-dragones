@@ -22,12 +22,60 @@ jobs:
           java-version: 21
       - name: Preparar archivos web
         run: |
-          mkdir -p www
+          mkdir -p www/assets
           cp index.html parte-*.txt www/
+          cp assets/app-icon.jpg www/assets/
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
       - name: Crear proyecto Android
         run: npx cap add android
+      - name: Fijar orientación horizontal y generar iconos
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          from PIL import Image, ImageOps
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          match = re.search(r'<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>', source, re.S)
+          if not match:
+              raise SystemExit("No se encontró MainActivity en AndroidManifest.xml")
+          tag = re.sub(r'\\s+android:screenOrientation="[^"]+"', "", match.group(0))
+          tag = tag[:-1] + ' android:screenOrientation="landscape">'
+          source = source[:match.start()] + tag + source[match.end():]
+          manifest.write_text(source, encoding="utf-8")
+
+          original = Image.open("assets/app-icon.jpg").convert("RGBA")
+          res = Path("android/app/src/main/res")
+          for density, size in {"mdpi":48,"hdpi":72,"xhdpi":96,"xxhdpi":144,"xxxhdpi":192}.items():
+              folder = res / ("mipmap-" + density)
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = ImageOps.fit(original, (size, size), method=Image.Resampling.LANCZOS)
+              icon.save(folder / "ic_launcher.png", optimize=True)
+              icon.save(folder / "ic_launcher_round.png", optimize=True)
+          for density, size in {"mdpi":108,"hdpi":162,"xhdpi":216,"xxhdpi":324,"xxxhdpi":432}.items():
+              folder = res / ("mipmap-" + density)
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              foreground = ImageOps.contain(original, (int(size*.68), int(size*.68)), method=Image.Resampling.LANCZOS)
+              canvas.alpha_composite(foreground, ((size-foreground.width)//2, (size-foreground.height)//2))
+              canvas.save(folder / "ic_launcher_foreground.png", optimize=True)
+          adaptive = res / "mipmap-anydpi-v26"
+          adaptive.mkdir(parents=True, exist_ok=True)
+          xml = '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/dragon_icon_bg"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>'''
+          (adaptive / "ic_launcher.xml").write_text(xml, encoding="utf-8")
+          (adaptive / "ic_launcher_round.xml").write_text(xml, encoding="utf-8")
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          (values / "dragon_icon_colors.xml").write_text(
+              '<resources><color name="dragon_icon_bg">#17251B</color></resources>',
+              encoding="utf-8")
+          print("Android horizontal e iconos personalizados configurados.")
+          PY
       - name: Sincronizar juego
         run: npx cap sync android
       - name: Compilar APK
