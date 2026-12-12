@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -21,13 +25,21 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Configurar caché de Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+          cache-cleanup: on-success
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package.json
 
       - name: Instalar dependencias
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Preparar archivos web
         run: |
@@ -47,18 +59,31 @@ jobs:
           import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           manifest = p.read_text()
-          pattern = r'(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*)(>)'
-          updated, count = re.subn(pattern, r'\1 android:screenOrientation="landscape"\2', manifest, count=1)
+          pattern = r'(<activity\\b(?=[^>]*android:name="\\.MainActivity")[^>]*)(>)'
+          updated, count = re.subn(pattern, r'\\1 android:screenOrientation="landscape"\\2', manifest, count=1)
           if count != 1:
               raise SystemExit("No se encontró MainActivity para fijar la orientación horizontal.")
           p.write_text(updated)
           PY
 
-      - name: Generar APK de prueba
+      - name: Generar APK de prueba (reintentos por límites de Maven)
+        shell: bash
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          for attempt in 1 2 3; do
+            echo "Intento de compilación ${attempt}/3"
+            if ./gradlew assembleDebug --no-daemon --stacktrace; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              wait_time=$((attempt * 30))
+              echo "La descarga fue limitada o falló. Esperando ${wait_time}s antes de reintentar..."
+              sleep "$wait_time"
+            fi
+          done
+          echo "La compilación falló después de 3 intentos."
+          exit 1
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
