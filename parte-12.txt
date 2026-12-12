@@ -280,7 +280,7 @@ function monster(big=false){
  if(MONSTER_TEMPLATES[kind]){visual=MONSTER_TEMPLATES[kind].clone(true);const box=new THREE.Box3().setFromObject(visual),size=box.getSize(new THREE.Vector3()),target=big?5.2:2.25,largest=Math.max(size.x,size.y,size.z)||1;visual.scale.setScalar(target/largest);const b2=new THREE.Box3().setFromObject(visual);visual.position.y-=b2.min.y;g.add(visual);}
  else {const bossColors={1:0x8c3434,2:0x63733d,3:0x77717f,4:0x8cc9e8,5:0xc34b24};const skin=big?new THREE.MeshStandardMaterial({color:bossColors[zoneIndex]||0x8c3434,roughness:.72,metalness:.12}):mat(kind==='Slime'?0x55c77a:kind==='Bat'?0x45406e:kind==='Wolf'||kind==='GraveHound'?0x66504a:kind==='IceWolf'||kind==='FrostSprite'||kind==='IceGolem'?0x9bc8df:kind==='FireImp'||kind==='LavaBeast'||kind==='AshDrake'?0xb84c27:kind==='ForestGolem'?0x526d3b:kind==='Wraith'?0x777b99:0xaaa69a),dark=mat(0x30221e);add(g,new THREE.CapsuleGeometry(.43,.7,6,12),skin,0,1,0);add(g,new THREE.SphereGeometry(.32,16,12),skin,0,1.85,0);for(let side of [-1,1]){let limbPivot=new THREE.Group();limbPivot.position.set(side*.55,1.35,0);g.add(limbPivot);add(limbPivot,new THREE.CapsuleGeometry(.13,.5,5,9),skin,0,-.25,0);articulated.push(limbPivot);}if(kind==='Wolf'||kind==='IceWolf'||kind==='GraveHound'){add(g,new THREE.BoxGeometry(.85,.55,1.25),skin,0,1.05,.45);for(let side of [-1,1]){add(g,new THREE.ConeGeometry(.16,.48,5),dark,side*.2,2.05,.18);}}else if(kind==='ForestGolem'||kind==='IceGolem'||kind==='LavaBeast'){add(g,new THREE.DodecahedronGeometry(.72,1),skin,0,2.05,0);for(let side of [-1,1])add(g,new THREE.CapsuleGeometry(.24,.9,5,8),skin,side*.8,1.1,0);}else if(kind==='Wraith'||kind==='FrostSprite'||kind==='FireImp'||kind==='Bandit'||kind==='AshDrake'){add(g,new THREE.ConeGeometry(.48,1.1,7),dark,0,2.25,0);for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(.85,.08,.7),dark,side*.65,1.65,-.15);wing.rotation.z=side*.35;}}if(big){for(let side of [-1,1]){let wing=add(g,new THREE.BoxGeometry(1.5,.08,1.2),dark,side*.8,1.7,-.2);wing.rotation.z=side*.35;}}}
  if(big)g.scale.multiplyScalar(1.0);scene.add(g);
- let hp=big?1100+Math.max(0,zoneIndex-1)*550:190+zoneIndex*65,bar=document.createElement('div');bar.style.cssText='position:fixed;width:70px;height:7px;background:#441111;border:1px solid white;border-radius:5px;display:none;z-index:4;pointer-events:none';let fill=document.createElement('div');fill.style.cssText='height:100%;width:100%;background:#e52e25';bar.append(fill);document.body.append(bar);
+ const regionDifficulty=[1,1.8,3.2,5.8,10.5][zoneIndex-1]||1;let hp=big?Math.round((1100+Math.max(0,zoneIndex-1)*550)*regionDifficulty):Math.round((190+zoneIndex*65)*regionDifficulty),bar=document.createElement('div');bar.style.cssText='position:fixed;width:70px;height:7px;background:#441111;border:1px solid white;border-radius:5px;display:none;z-index:4;pointer-events:none';let fill=document.createElement('div');fill.style.cssText='height:100%;width:100%;background:#e52e25';bar.append(fill);document.body.append(bar);
  return {g,hp,max:hp,big,kind,bar,fill,dead:false,cd:1,phase:Math.random()*6.28,visual,articulated,baseScale:visual?visual.scale.clone():null};
 }
 function spawn(big=false){let e=monster(big),a=Math.random()*6.28,d=8+Math.random()*10;e.g.position.set(hero.position.x+Math.cos(a)*d,0,hero.position.z+Math.sin(a)*d);enemies.push(e);return e}
@@ -370,7 +370,7 @@ for(const n of villageNPCs){n.phase+=dt*.75;let tx=n.homeX+Math.sin(n.phase)*2.8
 
 if(held){atk-=dt;if(atk<=0){attack();atk=.42}}
 if(anim>0){anim-=dt;ra.rotation.x=-1.7;ra.rotation.z=-.5;sword.rotation.z=Math.sin(anim*18)*.3}else{ra.rotation.z=0;sword.rotation.z=0}
-for(const e of enemies){if(e.dead)continue;e.phase+=dt*4;let v=new THREE.Vector3().subVectors(hero.position,e.g.position),d=v.length();if(d>1.7){v.normalize();e.g.position.addScaledVector(v,(e.big?1.1:1.55)*dt);e.g.rotation.y=Math.atan2(v.x,v.z)}if(e.articulated?.length){e.articulated.forEach((p,i)=>p.rotation.z=Math.sin(e.phase+(i*Math.PI))*0.48);}if(e.visual){if(e.kind==='Slime'){e.visual.scale.y=e.baseScale.y*(1+Math.sin(e.phase*1.5)*.055);}else if(e.kind==='Bat'){e.visual.rotation.z=Math.sin(e.phase*2.4)*.16;e.visual.position.y=.12+Math.sin(e.phase*2)*.16;}else{e.visual.rotation.x=Math.sin(e.phase)*.035;}}if(d<=1.7){e.cd-=dt;if(e.cd<=0){health=Math.max(0,health-Math.max(1,(e.big?10:4)-armorBonus()));e.cd=e.big?1.2:1.5;hud();if(health<=0){let lostCoins=Math.min(coins,Math.max(5,Math.floor(coins*.1)));let lostGems=gems>0?1:0;coins-=lostCoins;gems-=lostGems;health=100;hero.position.set(0,0,-10);battle=false;inCastleWorld=false;villageGate.g.visible=true;exitGate.g.visible=false;clearEnemies();hud();saveGame();say('Has sido derrotado. Perdiste '+lostCoins+' monedas y '+lostGems+' gemas.');$('missionText').textContent='Recupérate en la aldea y vuelve a intentarlo.'}}}}
+for(const e of enemies){if(e.dead)continue;e.phase+=dt*4;let v=new THREE.Vector3().subVectors(hero.position,e.g.position),d=v.length();if(d>1.7){v.normalize();e.g.position.addScaledVector(v,(e.big?1.1:1.55)*dt);e.g.rotation.y=Math.atan2(v.x,v.z)}if(e.articulated?.length){e.articulated.forEach((p,i)=>p.rotation.z=Math.sin(e.phase+(i*Math.PI))*0.48);}if(e.visual){if(e.kind==='Slime'){e.visual.scale.y=e.baseScale.y*(1+Math.sin(e.phase*1.5)*.055);}else if(e.kind==='Bat'){e.visual.rotation.z=Math.sin(e.phase*2.4)*.16;e.visual.position.y=.12+Math.sin(e.phase*2)*.16;}else{e.visual.rotation.x=Math.sin(e.phase)*.035;}}if(d<=1.7){e.cd-=dt;if(e.cd<=0){const regionDamage=[1,1.5,2.25,3.4,5.1][zoneIndex-1]||1;health=Math.max(0,health-Math.max(1,Math.round(((e.big?10:4)-armorBonus())*regionDamage)));e.cd=e.big?1.2:1.5;hud();if(health<=0){let lostCoins=Math.min(coins,Math.max(5,Math.floor(coins*.1)));let lostGems=gems>0?1:0;coins-=lostCoins;gems-=lostGems;health=100;hero.position.set(0,0,-10);battle=false;inCastleWorld=false;villageGate.g.visible=true;exitGate.g.visible=false;clearEnemies();hud();saveGame();say('Has sido derrotado. Perdiste '+lostCoins+' monedas y '+lostGems+' gemas.');$('missionText').textContent='Recupérate en la aldea y vuelve a intentarlo.'}}}}
 let off=new THREE.Vector3(Math.sin(yaw)*8,3.1+pitch*3,Math.cos(yaw)*8);camera.position.lerp(hero.position.clone().add(off),1-Math.pow(.001,dt));camera.lookAt(hero.position.x,hero.position.y+1.2,hero.position.z);
 let nearCityPortal=!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7;let nearCityReturn=inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7;let nearChest=!!bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5;let nearShop=!inCastleWorld&&shopPoints.some(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);let canStart=inCastleWorld&&!battle&&!bossDone;let showInteract=nearCityPortal||nearCityReturn||nearChest||nearShop||canStart||(battle&&kills>=8&&!doorUnlocked);$('interact').style.display=showInteract?'block':'none';$('interact').textContent=nearCityPortal?'ENTRAR A LA GRAN CIUDAD':nearCityReturn?'VOLVER A LAS REGIONES':nearShop?'INTERACTUAR CON TIENDA':nearChest?'ABRIR COFRE':canStart?'INICIAR MISIÓN':'ABRIR PUERTA';
 let p=project(hero,3);$('playerLabel').style.left=p.x+'px';$('playerLabel').style.top=p.y+'px';$('playerLabel').style.transform='translate(-50%,-100%)';
@@ -533,10 +533,46 @@ function addPortalMasonry(p){
  const returnRing=new THREE.Mesh(new THREE.TorusGeometry(2,.18,10,40),new THREE.MeshBasicMaterial({color:0xffc45a}));returnRing.position.y=2.3;cityReturnPortal.add(returnRing);
  cityReturnPortal.visible=inGrandCity;
 
+// Música original sintetizada: una melodía distinta para cada zona y ciudad.
+let rdMusicContext=null,rdMusicTimer=null,rdMusicKey='',rdMusicStep=0;
+const rdMusicPatterns={
+ village:[392,440,523,440,349,392,494,392,330,392,440,392,294,349,440,349],
+ castle:[196,247,294,247,220,262,330,262,174,220,262,220,196,247,294,247],
+ zone2:[294,349,392,466,392,349,262,330,392,440,392,330,247,294,349,392],
+ zone3:[220,262,311,262,196,247,294,247,185,220,262,311,196,247,294,262],
+ zone4:[330,392,494,587,494,392,349,440,523,659,523,440,294,349,440,523],
+ zone5:[147,185,220,277,220,185,165,208,247,311,247,208,147,196,247,294],
+ city:[523,659,784,659,587,698,880,698,494,587,740,587,440,523,659,784]
+};
+function rdMusicStart(){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!rdMusicContext)rdMusicContext=new AC();
+  rdMusicContext.resume();
+  if(!rdMusicTimer)rdMusicTimer=setInterval(rdMusicTick,360);
+  rdMusicUpdate();
+ }catch(e){console.warn('Audio no disponible',e);}
+}
+function rdMusicTick(){
+ if(!rdMusicContext||rdMusicContext.state!=='running')return;
+ const pattern=rdMusicPatterns[rdMusicKey]||rdMusicPatterns.village;
+ const hz=pattern[rdMusicStep++%pattern.length];if(!hz)return;
+ const now=rdMusicContext.currentTime,osc=rdMusicContext.createOscillator(),gain=rdMusicContext.createGain();
+ osc.type='triangle';osc.frequency.setValueAtTime(hz,now);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.026,now+.035);gain.gain.exponentialRampToValueAtTime(.0001,now+.31);
+ osc.connect(gain);gain.connect(rdMusicContext.destination);osc.start(now);osc.stop(now+.32);
+}
+function rdMusicUpdate(){
+ const next=inGrandCity?'city':inCastleWorld?(zoneIndex===1?'castle':'zone'+zoneIndex):(zoneIndex===1?'village':'zone'+zoneIndex);
+ if(next!==rdMusicKey){rdMusicKey=next;rdMusicStep=0;}
+}
+document.addEventListener('pointerdown',rdMusicStart,{once:true,passive:true});
+
 // Keep leg armor and boots aligned with the animated stride.
 const gearStrideUpdate=loop;
 loop=function(){
  gearStrideUpdate();
+ rdMusicUpdate();
  if(!classModel){
   if(gearLegL){gearLegL.rotation.x=ll.rotation.x;gearLegR.rotation.x=rl.rotation.x;}
   if(gearBootL){gearBootL.rotation.x=ll.rotation.x;gearBootR.rotation.x=rl.rotation.x;}
