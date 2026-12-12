@@ -34,25 +34,39 @@ for(let i=0;i<95;i++){let x=(Math.random()-.5)*260,z=(Math.random()-.5)*260;if(M
 // Más casas y puestos para formar una aldea viva alrededor de la plaza.
 [[-18,-12],[18,-12],[-19,5],[19,5],[-16,22],[16,22],[-7,-22],[7,-22],[-30,-10],[30,-10],[-30,12],[30,12],[-22,30],[22,30]].forEach(([x,z],i)=>house(x,z,i+6));
 
-// Muralla de piedra de la aldea: deja dos entradas amplias alineadas con el camino.
+// Fortaleza de la aldea: muralla continua, un solo acceso frontal y adarve almenado.
 function villageWallSegment(x,z,length,alongX=true){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const span=length,depth=1.25;
- cube(g,0,1.25,0,alongX?span:depth,2.5,alongX?depth:span,M.wall);
- const count=Math.max(2,Math.floor(span/3.2));
+ const span=length,depth=1.6;
+ cube(g,0,3.55,0,alongX?span:depth,7.1,alongX?depth:span,M.wall);
+ cube(g,0,7.18,0,alongX?span:2.15,.34,alongX?2.15:span,M.stone);
+ const count=Math.max(2,Math.floor(span/3.1));
  for(let i=0;i<=count;i++){
   const u=-span/2+i*span/count;
-  cube(g,alongX?u:0,2.72,alongX?0:u,alongX?.95:.95,.48,alongX?.95:.95,M.stone);
-  if(i%3===0){cube(g,alongX?u:0,3.05,alongX?0:u,1.15,.18,1.15,M.wall);}
+  cube(g,alongX?u:0,7.85,alongX?0:u,1.05,.95,1.05,M.stone);
  }
  addBlocker(x,z,alongX?span:depth,alongX?depth:span);
  return g;
 }
-for(const z of [-35,35]){
- villageWallSegment(-23,z,30,true);villageWallSegment(23,z,30,true);
- for(const x of [-8,8]){const tower=new THREE.Group();tower.position.set(x,0,z);scene.add(tower);cube(tower,0,2,0,2.5,4,2.5,M.stone);cube(tower,0,4.1,0,3,.35,3,M.wall);addBlocker(x,z,3,3);}
-}
+// Parte trasera y laterales cerrados; el frente conserva un único hueco central.
+villageWallSegment(0,35,76,true);
+villageWallSegment(-21,-35,34,true);
+villageWallSegment(21,-35,34,true);
 for(const x of [-38,38])villageWallSegment(x,0,70,false);
+for(const x of [-38,38])for(const z of [-35,35]){
+ const tower=new THREE.Group();tower.position.set(x,0,z);scene.add(tower);
+ cube(tower,0,4.8,0,5.2,9.6,5.2,M.stone);
+ cube(tower,0,9.8,0,6,.55,6,M.wall);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;cube(tower,Math.cos(a)*1.9,10.35,Math.sin(a)*1.9,1.05,.55,1.05,M.stone);}
+ addBlocker(x,z,5.5,5.5);
+}
+const villageFortGate=new THREE.Group();villageFortGate.position.set(0,0,-35.1);scene.add(villageFortGate);
+for(const x of [-4.4,4.4]){cube(villageFortGate,x,4.1,0,1.35,8.2,2.1,M.stone);cube(villageFortGate,x,8.35,0,2,.45,2.5,M.wall);}
+cube(villageFortGate,0,8.25,0,10.5,1.1,2.2,M.stone);
+cube(villageFortGate,-1.7,3.05,.08,3.35,6.1,.48,M.wood);
+cube(villageFortGate,1.7,3.05,.08,3.35,6.1,.48,M.wood);
+for(const x of [-1.7,1.7])for(let y=1;y<6;y+=1.5)cube(villageFortGate,x,y,.36,3.05,.1,.08,M.gold);
+cube(villageFortGate,0,3.05,.4,.22,.6,.12,M.gold);
 // Árboles, faroles y piedras de borde acompañan el camino sin invadir su centro.
 function roadsideTree(x,z,variant=0){
  const trunk=add(scene,new THREE.CylinderGeometry(.22,.34,2.8,8),M.wood,x,1.4,z);
