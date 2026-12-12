@@ -1,4 +1,4 @@
-const CACHE_NAME = 'reino-dragones-v1';
+const CACHE_NAME = 'reino-dragones-v2';
 const PARTS = Array.from({length:12}, (_,i) => './parte-' + String(i+1).padStart(2,'0') + '.txt');
 
 self.addEventListener('install', event => {
