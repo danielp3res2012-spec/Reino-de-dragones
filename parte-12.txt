@@ -30,11 +30,11 @@ const worldRoad=add(scene,new THREE.PlaneGeometry(12,1780),M.path,0,.012,-930);w
 const obstacles=[];
 function addBlocker(x,z,w,d,maxY=Infinity){obstacles.push({x,z,w,d,maxY})}
 function createBlendedBiomeGround(colorHex,centerZ){
- const geometry=new THREE.PlaneGeometry(260,260,32,32);
+ const geometry=new THREE.PlaneGeometry(250,250,32,32);
  const positions=geometry.attributes.position,colors=[];
  const grassColor=new THREE.Color(0x3f7137),biomeColor=new THREE.Color(colorHex);
  for(let i=0;i<positions.count;i++){
-  const radius=Math.min(1,Math.hypot(positions.getX(i),positions.getY(i))/130);
+  const radius=Math.min(1,Math.hypot(positions.getX(i),positions.getY(i))/125);
   const blend=THREE.MathUtils.smoothstep(radius,.5,1);
   const color=biomeColor.clone().lerp(grassColor,blend);
   colors.push(color.r,color.g,color.b);
@@ -435,7 +435,14 @@ function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04
 let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
 let dx=(rx*mx+fx*(-my))*6*dt,dz=(rz*mx+fz*(-my))*6*dt;
 let nx=hero.position.x+dx,nz=hero.position.z+dz;
-if(!blocked(nx,hero.position.z))hero.position.x=nx;let proposedZ=nz;const gateBounds=[-650,-925,-1175,-1425];for(let n=2;n<=5;n++){let boundary=gateBounds[n-2];if(worldProgress<n&&hero.position.z>boundary&&proposedZ<=boundary)proposedZ=boundary+.9;}if(!blocked(hero.position.x,proposedZ))hero.position.z=proposedZ;let newZone=hero.position.z>-650?1:hero.position.z>-925?2:hero.position.z>-1175?3:hero.position.z>-1425?4:5;if(!inGrandCity&&newZone<=worldProgress){zoneIndex=newZone;inCastleWorld=hero.position.z<-350;}
+const nextX=hero.position.x+dx,nextZ=hero.position.z+dz;
+let nx=hero.position.x,nz=hero.position.z;
+if(!blocked(nextX,hero.position.z,Math.max(hero.position.y,fortressWalkHeight(nextX,hero.position.z))))nx=nextX;
+if(!blocked(nx,nextZ,Math.max(hero.position.y,fortressWalkHeight(nx,nextZ))))nz=nextZ;
+hero.position.x=nx;hero.position.z=nz;
+hero.position.y=THREE.MathUtils.damp(hero.position.y,fortressWalkHeight(nx,nz),10,dt);
+let newZone=hero.position.z>-650?1:hero.position.z>-925?2:hero.position.z>-1175?3:hero.position.z>-1425?4:5;
+if(!inGrandCity){zoneIndex=newZone;inCastleWorld=hero.position.z<-350&&hero.position.z>-1680;}
 let moving=Math.abs(mx)+Math.abs(my)>.1;if(moving){hero.rotation.y=Math.atan2(dx,dz);ll.rotation.x=Math.sin(t)*.65;rl.rotation.x=-Math.sin(t)*.65;la.rotation.x=-Math.sin(t)*.35;ra.rotation.x=Math.sin(t)*.35;playHeroAnim('Run')}else{ll.rotation.x=rl.rotation.x=la.rotation.x=ra.rotation.x=0;playHeroAnim('Idle')}if(heroMixer)heroMixer.update(dt);fortressGateAngle=THREE.MathUtils.damp(fortressGateAngle,fortressGateTarget,4,dt);fortressGateLeft.rotation.y=fortressGateAngle;fortressGateRight.rotation.y=-fortressGateAngle;doorAngle=THREE.MathUtils.damp(doorAngle,doorTarget,3.2,dt);doorLeft.rotation.y=doorAngle;doorRight.rotation.y=-doorAngle;flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(t*4+i)*.2;});if(zoneIndex===1&&battle&&doorUnlocked&&!bossStarted&&hero.position.z<-482&&hero.position.z>-520&&Math.abs(hero.position.x)<12)bossSpawn();if(zoneIndex===2&&battle&&!bossStarted&&hero.position.z<-770&&hero.position.z>-800&&Math.abs(hero.position.x)<16)bossSpawn();if(zoneIndex>=3&&battle&&!bossStarted&&hero.position.z<zoneDefs[zoneIndex].center-35&&hero.position.z>zoneDefs[zoneIndex].center-75&&Math.abs(hero.position.x)<18)bossSpawn();
 for(const n of villageNPCs){n.phase+=dt*.75;let tx=n.homeX+Math.sin(n.phase)*2.8,tz=n.homeZ+Math.cos(n.phase*.7)*1.8;if(!blocked(tx,tz)){n.g.position.x=tx;n.g.position.z=tz;}else n.phase+=dt*2;n.g.rotation.y=Math.atan2(Math.cos(n.phase),-Math.sin(n.phase));let walk=Math.sin(n.phase*3)*.45;n.legs[0].rotation.x=walk;n.legs[1].rotation.x=-walk;n.arms[0].rotation.x=-walk*.65;n.arms[1].rotation.x=walk*.65;}
 
@@ -599,7 +606,7 @@ function addPortalMasonry(p){
  // Ciudad amurallada, con plaza, torres, calles y edificios de piedra.
  const grandCity=new THREE.Group();grandCity.position.set(0,0,-1900);scene.add(grandCity);
  const cityStone=mat(0x777b80,.9),cityRoof=mat(0x394b60,.85),cityGold=mat(0xb68b45,.55),cityRoad=mat(0x77716a,.95);
- const cityFloor=add(grandCity,new THREE.PlaneGeometry(330,330),mat(0x596653),0,-.05,0);cityFloor.rotation.x=-Math.PI/2;
+ const cityFloor=add(grandCity,new THREE.PlaneGeometry(330,330),M.grass,0,-.05,0);cityFloor.rotation.x=-Math.PI/2;
  const cityStreet=add(grandCity,new THREE.PlaneGeometry(18,260),cityRoad,0,.01,0);cityStreet.rotation.x=-Math.PI/2;
  function cityTower(x,z){const t=new THREE.Group();t.position.set(x,0,z);grandCity.add(t);cube(t,0,3,0,5,6,5,cityStone);const roof=add(t,new THREE.ConeGeometry(3.8,3.2,4),cityRoof,0,7.5,0);roof.rotation.y=Math.PI/4;cube(t,0,6.2,0,5.6,.5,5.6,cityGold);}
  for(const x of [-105,105])for(const z of [-105,105])cityTower(x,z);
@@ -613,8 +620,9 @@ function addPortalMasonry(p){
  cityReturnPortal.visible=inGrandCity;
 
 // Música original sintetizada: una melodía distinta para cada zona y ciudad.
-let rdMusicContext=null,rdMusicTimer=null,rdMusicKey='',rdMusicStep=0;
+let rdMusicContext=null,rdMusicTimer=null,rdMusicKey='',rdMusicStep=0,rdIntroPlayed=false,rdIntroPlaying=false;
 const rdMusicPatterns={
+ intro:[523,659,784,1046,784,659,587,784],
  village:[392,440,523,440,349,392,494,392,330,392,440,392,294,349,440,349],
  castle:[196,247,294,247,220,262,330,262,174,220,262,220,196,247,294,247],
  zone2:[294,349,392,466,392,349,262,330,392,440,392,330,247,294,349,392],
@@ -629,7 +637,8 @@ function rdMusicStart(){
   if(!rdMusicContext)rdMusicContext=new AC();
   rdMusicContext.resume();
   if(!rdMusicTimer)rdMusicTimer=setInterval(rdMusicTick,360);
-  rdMusicUpdate();
+  if(!rdIntroPlayed){rdIntroPlayed=true;rdIntroPlaying=true;rdMusicKey='intro';rdMusicStep=0;setTimeout(()=>{rdIntroPlaying=false;rdMusicUpdate();},2900);}
+  else rdMusicUpdate();
  }catch(e){console.warn('Audio no disponible',e);}
 }
 function rdMusicTick(){
@@ -642,6 +651,7 @@ function rdMusicTick(){
  osc.connect(gain);gain.connect(rdMusicContext.destination);osc.start(now);osc.stop(now+.32);
 }
 function rdMusicUpdate(){
+ if(rdIntroPlaying)return;
  const next=inGrandCity?'city':inCastleWorld?(zoneIndex===1?'castle':'zone'+zoneIndex):(zoneIndex===1?'village':'zone'+zoneIndex);
  if(next!==rdMusicKey){rdMusicKey=next;rdMusicStep=0;}
 }
