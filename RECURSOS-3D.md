@@ -33,3 +33,11 @@ Catálogo de recursos para futuras mejoras. Antes de incorporar un archivo al ju
 - Casas, murallas, portales, árboles, rocas y decoración de las ciudades.
 - Texturas PBR para piedra, madera, cuero y metal.
 - Efectos ambientales y sonidos con licencia compatible.
+
+
+## Integración en la versión 2.8
+
+- Se añadieron mapas de textura procedurales para hierba, camino, piedra, muros, madera y tejados. Se generan dentro del juego para evitar descargas grandes y reducir dependencias externas.
+- Se añadieron elementos de muralla, árboles de borde y faroles al recorrido de la aldea.
+- Se redujo el volumen de las botas y se añadió seguimiento de huesos humanoides para las piezas de armadura cuando el modelo de personaje expone nombres de huesos compatibles.
+- Los paquetes externos del catálogo siguen pendientes de importación como modelos GLB individuales; antes de incorporarlos hay que comprobar tamaño, licencia y compatibilidad con el móvil.
