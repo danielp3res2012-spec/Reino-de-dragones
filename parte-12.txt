@@ -677,7 +677,8 @@ function bindGearBones(){
 }
 function syncGearGroup(group,bone,defaultPosition){
  if(!group)return;
- if(!bone){group.position.copy(defaultPosition);return;}
+ if(!bone){group.visible=false;group.position.copy(defaultPosition);return;}
+ group.visible=true;
  hero.updateMatrixWorld(true);const p=new THREE.Vector3();bone.getWorldPosition(p);hero.worldToLocal(p);group.position.copy(p);
  const q=new THREE.Quaternion(),hq=new THREE.Quaternion();bone.getWorldQuaternion(q);hero.getWorldQuaternion(hq);group.quaternion.copy(hq.invert().multiply(q));
 }
