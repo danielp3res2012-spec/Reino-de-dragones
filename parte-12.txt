@@ -560,7 +560,7 @@ $('panelContent').addEventListener('click',e=>{
  if(e.target.id==='rest'){if(coins<15){say('No tienes suficientes monedas.');return}coins-=15;health=100;mp=maxMp;hud();saveGame();say('Has descansado.')}
 });
 $('auctionBtn').onclick=()=>showPanel('🔒 Casa de subastas',`<p>La subasta está bloqueada en esta versión.</p><p>Se activará cuando exista un servidor online para intercambiar objetos de forma segura con otros jugadores.</p><button disabled>Subasta no disponible</button>`);
-$('settingsBtn').onclick=()=>{showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.6</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><hr><h3>🎮 Personalizar HUD</h3><p>Joystick: <b id="joySizeValue">112 px</b></p><input id="joySizeControl" type="range" min="80" max="170" step="2" value="112" style="width:100%"><p>Ataque: <b id="attackSizeValue">100%</b></p><input id="attackSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Hechizo: <b id="spellSizeValue">100%</b></p><input id="spellSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Especial: <b id="specialSizeValue">100%</b></p><input id="specialSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Interactuar: <b id="interactSizeValue">100%</b></p><input id="interactSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de vida: <b id="useHpSizeValue">100%</b></p><input id="useHpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de maná: <b id="useMpSizeValue">100%</b></p><input id="useMpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p style="font-size:12px">Los tamaños se guardan automáticamente en este dispositivo y se conservan al volver a entrar.</p><button id="resetHud">Restablecer tamaños</button><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);applyHudPrefs(false);};
+$('settingsBtn').onclick=()=>{showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.6</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><hr><h3>🎮 Personalizar HUD</h3><p><button id="editHudPositions">↔️ Editar posiciones del HUD</button></p><p>Joystick: <b id="joySizeValue">112 px</b></p><input id="joySizeControl" type="range" min="80" max="170" step="2" value="112" style="width:100%"><p>Ataque: <b id="attackSizeValue">100%</b></p><input id="attackSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Hechizo: <b id="spellSizeValue">100%</b></p><input id="spellSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Especial: <b id="specialSizeValue">100%</b></p><input id="specialSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Interactuar: <b id="interactSizeValue">100%</b></p><input id="interactSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de vida: <b id="useHpSizeValue">100%</b></p><input id="useHpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de maná: <b id="useMpSizeValue">100%</b></p><input id="useMpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p style="font-size:12px">Los tamaños se guardan automáticamente en este dispositivo y se conservan al volver a entrar.</p><button id="resetHud">Restablecer tamaños</button><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);applyHudPrefs(false);};
 const HUD_PREF_KEY='reino_dragones_hud_v1';
 const HUD_DEFAULTS={joy:112,attack:100,spell:100,special:100,interact:100,useHp:100,useMp:100};
 function readHudPrefs(){
@@ -577,6 +577,52 @@ function readHudPrefs(){
   };
  }catch(e){return {...HUD_DEFAULTS};}
 }
+const HUD_POS_KEY='reino_dragones_hud_positions_v1';
+const HUD_MOVE_IDS=['joystick','attack','spell','special','interact','useHp','useMp'];
+let hudEditMode=false,hudDrag=null,hudHint=null;
+function readHudPositions(){try{return JSON.parse(localStorage.getItem(HUD_POS_KEY))||{}}catch(e){return {}}}
+function applyHudPositions(){
+ const positions=readHudPositions();
+ for(const id of HUD_MOVE_IDS){const el=$(id),p=positions[id];if(!el)continue;
+  if(p&&Number.isFinite(p.x)&&Number.isFinite(p.y)){
+   const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,p.x)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,p.y));
+   el.style.position='fixed';el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+  }else{el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.position='';}
+ }
+}
+function setHudEditMode(on){
+ hudEditMode=!!on;
+ if(hudEditMode){
+  if(!hudHint){hudHint=document.createElement('div');hudHint.id='hudEditHint';hudHint.style.cssText='position:fixed;left:50%;top:env(safe-area-inset-top,8px);transform:translateX(-50%);z-index:10001;background:#17251df2;color:white;padding:10px 14px;border:1px solid #f2c45c;border-radius:12px;font:14px sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 3px 12px #0009';hudHint.innerHTML='<span>Arrastra los controles para moverlos</span><button type="button" id="finishHudEdit" style="padding:7px 10px;background:#b68b45;color:#171717;border:0;border-radius:8px">Terminar</button>';document.body.appendChild(hudHint);hudHint.querySelector('#finishHudEdit').addEventListener('click',()=>setHudEditMode(false));}
+  hudHint.style.display='flex';
+ }else if(hudHint)hudHint.style.display='none';
+ for(const id of HUD_MOVE_IDS){const el=$(id);if(!el)continue;
+  el.style.outline=hudEditMode?'2px dashed #ffd45c':'';el.style.outlineOffset=hudEditMode?'3px':'';
+  el.style.touchAction=hudEditMode?'none':'';
+ }
+}
+for(const id of HUD_MOVE_IDS){
+ const el=$(id);if(!el)continue;
+ el.addEventListener('pointerdown',e=>{
+  if(!hudEditMode)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const r=el.getBoundingClientRect();hudDrag={id,pointerId:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+  try{el.setPointerCapture(e.pointerId)}catch(err){}
+ },true);
+ el.addEventListener('pointermove',e=>{
+  if(!hudEditMode||!hudDrag||hudDrag.id!==id||hudDrag.pointerId!==e.pointerId)return;
+  e.preventDefault();const x=Math.max(0,Math.min(innerWidth-el.offsetWidth,e.clientX-hudDrag.dx)),y=Math.max(0,Math.min(innerHeight-el.offsetHeight,e.clientY-hudDrag.dy));
+  el.style.position='fixed';el.style.left=x+'px';el.style.top=y+'px';el.style.right='auto';el.style.bottom='auto';
+ },true);
+ const finish=e=>{
+  if(!hudDrag||hudDrag.id!==id||hudDrag.pointerId!==e.pointerId)return;
+  const r=el.getBoundingClientRect(),positions=readHudPositions();positions[id]={x:Math.round(r.left),y:Math.round(r.top)};
+  try{localStorage.setItem(HUD_POS_KEY,JSON.stringify(positions))}catch(err){}
+  hudDrag=null;
+ };
+ el.addEventListener('pointerup',finish,true);el.addEventListener('pointercancel',finish,true);
+}
+window.addEventListener('resize',()=>{if(!hudEditMode)applyHudPositions()});
 function applyHudPrefs(persist=true){
  const p=readHudPrefs(),joyEl=$('joystick'),stickEl=$('stick');
  if(joyEl){joyEl.style.width=p.joy+'px';joyEl.style.height=p.joy+'px';}
@@ -593,6 +639,9 @@ function applyHudPrefs(persist=true){
  if(jv)jv.textContent=p.joy+' px';if(jr)jr.value=p.joy;
  if(persist)try{localStorage.setItem(HUD_PREF_KEY,JSON.stringify(p))}catch(e){}
 }
+$('panelContent').addEventListener('click',e=>{
+ if(e.target.id==='editHudPositions'){$('panel').style.display='none';setHudEditMode(true)}
+});
 $('panelContent').addEventListener('input',e=>{
  const ids={attack:'attack',spell:'spell',special:'special',interact:'interact',useHp:'useHp',useMp:'useMp'};
  const p=readHudPrefs();
@@ -607,7 +656,8 @@ $('panelContent').addEventListener('input',e=>{
 });
 $('panelContent').addEventListener('click',e=>{
  if(e.target.id==='resetHud'){
-  try{localStorage.removeItem(HUD_PREF_KEY)}catch(err){}
+  try{localStorage.removeItem(HUD_PREF_KEY);localStorage.removeItem(HUD_POS_KEY)}catch(err){}
+  for(const id of HUD_MOVE_IDS){const el=$(id);if(el){el.style.left='';el.style.top='';el.style.right='';el.style.bottom='';el.style.position='';}}
   applyHudPrefs(false);
  }
 });
@@ -889,7 +939,7 @@ loop=function(){
  }else syncGearToRig();
 };
 
-applyHudPrefs(false);loadGame();restoreProgressionGates();refreshRouteSigns();if(!starterChestClaimed)makeStarterChest();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
+applyHudPrefs(false);applyHudPositions();loadGame();restoreProgressionGates();refreshRouteSigns();if(!starterChestClaimed)makeStarterChest();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
 setInterval(()=>{hud();saveGame()},10000);
 addEventListener('beforeunload',saveGame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
