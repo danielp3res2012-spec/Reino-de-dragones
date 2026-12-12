@@ -293,9 +293,7 @@ function limb(x,y,material,len,foot=false){let p=new THREE.Group();p.position.se
 const ll=limb(-.22,.85,M.dark,.75,true),rl=limb(.22,.85,M.dark,.75,true);
 const la=limb(-.48,1.65,M.armor,.7),ra=limb(.48,1.65,M.armor,.7);
 for(let i=0;i<4;i++){add(la,new THREE.CapsuleGeometry(.035,.13,3,6),M.skin,-.1+i*.065,-.65,.08);add(ra,new THREE.CapsuleGeometry(.035,.13,3,6),M.skin,-.1+i*.065,-.65,.08)}
-const sword=new THREE.Group();sword.position.set(.02,-.68,.08);ra.add(sword);
-cube(sword,0,-.48,-.1,.13,.9,.12,M.metal);let blade=add(sword,new THREE.ConeGeometry(.095,.42,4),M.metal,0,-1.12,-.1);blade.rotation.x=Math.PI;
-cube(sword,0,-.02,-.1,.48,.12,.16,M.gold);cube(sword,0,.18,-.1,.18,.3,.18,M.wood);
+// El personaje comienza desarmado; las armas solo aparecen al equiparlas desde el inventario.
 add(la,new THREE.CylinderGeometry(.4,.4,.12,8),M.gold,-.04,-.55,.2).rotation.x=Math.PI/2;
 // Obstáculos simples alrededor del castillo y límites
 function blocked(x,z,playerY=0){
@@ -322,7 +320,7 @@ let potions=0,manaPotions=0,spellCooldown=0,specialCooldown=0;
 function hud(){$('healthFill').style.width=health+'%';$('level').textContent='Nivel '+level;$('coins').textContent=coins;$('gems').textContent=gems;$('mp').textContent=Math.floor(mp)+'/'+maxMp;if($('hpCount'))$('hpCount').textContent=potions;if($('mpCount'))$('mpCount').textContent=manaPotions;let pf=$('progressFill'),pt=$('progressText');if(pf)pf.style.width=(worldProgress/5*100)+'%';if(pt)pt.textContent=worldProgress+' / 5 regiones · '+Math.round(worldProgress/5*100)+'%'}
 function saveGame(){
  try{
-  const data={health,mp,coins,gems,level,xp,worldProgress,heroClass,classChosen,classUpgradeAt,potions,manaPotions,lootItems,equippedGear,inCastleWorld,zoneIndex,
+  const data={health,mp,coins,gems,level,xp,worldProgress,heroClass,classChosen,classUpgradeAt,potions,manaPotions,lootItems,equippedGear,starterChestClaimed,inCastleWorld,zoneIndex,
    x:hero.position.x,z:hero.position.z,battle:false,inGrandCity,allRegionsComplete};
   localStorage.setItem('reino_dragones_save_v18',JSON.stringify(data));
   if($('saveStatus'))$('saveStatus').textContent='Guardado automático activo';
@@ -334,7 +332,7 @@ function loadGame(){
   const raw=localStorage.getItem('reino_dragones_save_v18');if(!raw)return;
   const d=JSON.parse(raw);
   health=Math.max(1,Math.min(100,Number(d.health)||100));
-  heroClass=classData[d.heroClass]?d.heroClass:'Warrior';classChosen=d.classChosen===true;classUpgradeAt=Math.max(30,Number(d.classUpgradeAt)||30);lootItems=Array.isArray(d.lootItems)?d.lootItems:[];equippedGear=d.equippedGear&&typeof d.equippedGear==='object'?{weapon:d.equippedGear.weapon||null,head:d.equippedGear.head||null,chest:d.equippedGear.chest||null,legs:d.equippedGear.legs||null,boots:d.equippedGear.boots||null}:{weapon:null,head:null,chest:null,legs:null,boots:null};if(typeof d.inCastleWorld==='boolean')inCastleWorld=d.inCastleWorld;inGrandCity=d.inGrandCity===true;allRegionsComplete=d.allRegionsComplete===true;zoneIndex=Math.max(1,Math.min(5,Number(d.zoneIndex)||1));worldProgress=Math.max(zoneIndex,Math.max(1,Math.min(5,Number(d.worldProgress)||zoneIndex)));
+  heroClass=classData[d.heroClass]?d.heroClass:'Warrior';classChosen=d.classChosen===true;classUpgradeAt=Math.max(30,Number(d.classUpgradeAt)||30);lootItems=Array.isArray(d.lootItems)?d.lootItems:[];starterChestClaimed=d.starterChestClaimed===true;equippedGear=d.equippedGear&&typeof d.equippedGear==='object'?{weapon:d.equippedGear.weapon||null,head:d.equippedGear.head||null,chest:d.equippedGear.chest||null,legs:d.equippedGear.legs||null,boots:d.equippedGear.boots||null}:{weapon:null,head:null,chest:null,legs:null,boots:null};if(typeof d.inCastleWorld==='boolean')inCastleWorld=d.inCastleWorld;inGrandCity=d.inGrandCity===true;allRegionsComplete=d.allRegionsComplete===true;zoneIndex=Math.max(1,Math.min(5,Number(d.zoneIndex)||1));worldProgress=Math.max(zoneIndex,Math.max(1,Math.min(5,Number(d.worldProgress)||zoneIndex)));
   maxMp=classData[heroClass].mp;mp=Math.max(0,Math.min(maxMp,Number(d.mp)||maxMp));
   coins=Math.max(0,Number(d.coins)||0);gems=Math.max(0,Number(d.gems)||0);
   level=Math.max(1,Number(d.level)||1);xp=Math.max(0,Number(d.xp)||0);
@@ -491,6 +489,29 @@ function beginCastle(){if(battle)return;battle=true;kills=0;bossDone=false;bossC
 function openCastleDoor(){if(!battle||kills<8||doorUnlocked||zoneIndex!==1)return;doorUnlocked=true;doorTarget=Math.PI/2;$('missionText').textContent='La puerta está abierta. Entra y encuentra al jefe.';say('¡Las puertas del castillo se abren!');}
 function bossSpawn(){if(bossStarted)return;bossStarted=true;let bz=zoneIndex===1?-509:zoneIndex===2?-790:zoneDefs[zoneIndex].center-50;spawnAt(true,0,bz);spawnAt(false,-4,bz+3);spawnAt(false,4,bz+3);$('missionText').textContent='¡El jefe de la zona ha aparecido!';say('¡Prepárate para el jefe!');}
 function spawnAt(big,x,z){let e=monster(big);e.g.position.set(x,0,z);enemies.push(e);return e;}
+let starterChest=null,starterChestClaimed=false;
+function makeStarterChest(){
+ if(starterChest)scene.remove(starterChest);
+ starterChest=new THREE.Group();starterChest.position.set(3,0,-5);scene.add(starterChest);
+ const wood=mat(0x70451f),gold=mat(0xe2b84e),dark=mat(0x3d2819);
+ cube(starterChest,0,.62,0,1.8,1.2,1.2,wood);
+ cube(starterChest,0,1.28,0,1.86,.22,1.24,gold);
+ cube(starterChest,0,.76,.63,.28,.38,.12,gold);
+ const band=add(starterChest,new THREE.BoxGeometry(1.9,.12,1.28),dark,0,.95,0);band.material=gold;
+ const lid=add(starterChest,new THREE.BoxGeometry(1.82,.52,1.2),wood,0,1.52,-.02);lid.rotation.x=-.08;
+ starterChest.userData.lid=lid;
+}
+function openStarterChest(){
+ if(!starterChest||starterChestClaimed||hero.position.distanceTo(starterChest.position)>5)return;
+ starterChestClaimed=true;starterChest.userData.lid.rotation.x=-1.05;
+ const starterItems=['Espada Común','Casco Común','Peto Común','Pantalones Comunes','Botas Comunes'];
+ for(const item of starterItems)if(!lootItems.includes(item))lootItems.push(item);
+ equippedGear={weapon:'Espada Común',head:'Casco Común',chest:'Peto Común',legs:'Pantalones Comunes',boots:'Botas Comunes'};
+ potions=Math.max(potions,3);manaPotions=Math.max(manaPotions,2);
+ applyGearVisuals();hud();saveGame();
+ $('missionText').textContent='¡Equipo común recibido! Ya puedes combatir y explorar las regiones.';
+ say('¡Bienvenido! Recibiste un conjunto común y pociones.');
+}
 function makeBossChest(){if(bossChest)scene.remove(bossChest);bossChest=new THREE.Group();let z=zoneIndex===1?-503:zoneIndex===2?-784:zoneDefs[zoneIndex].center-56;bossChest.position.set(0,0,z);scene.add(bossChest);let wood=mat(0x68401f),gold=mat(0xe2b84e);cube(bossChest,0,.65,0,2.5,1.25,1.5,wood);cube(bossChest,0,1.35,0,2.55,.25,1.55,gold);let lid=add(bossChest,new THREE.BoxGeometry(2.5,.65,1.5),wood,0,1.7,-.05);lid.rotation.x=-.12;cube(bossChest,0,.85,.79,.35,.45,.12,gold);bossChest.userData.lid=lid;bossChestOpened=false;}
 function finishBoss(){if(bossDone)return;bossDone=true;battle=false;$('missionText').textContent='¡Jefe derrotado! Acércate al cofre para reclamar tu recompensa.';say('¡Victoria! ¡Apareció un cofre de tesoro!');coins+=50;gems+=8;makeBossChest();hud();saveGame();}
 function openBossChest(){if(!bossChest||bossChestOpened||hero.position.distanceTo(bossChest.position)>5)return;bossChestOpened=true;bossChest.userData.lid.rotation.x=-1.15;const r=Math.random()*100;let rarity=r<50?'Común':r<75?'Poco común':r<88?'Raro':r<95?'Épico':r<98.5?'Legendario':'Mítico';const slots=[['weapon','Espada'],['head','Casco'],['chest','Peto'],['legs','Pantalones'],['boots','Botas']];const pick=slots[Math.floor(Math.random()*slots.length)];const item=pick[1]+' '+rarity+' · Zona '+zoneIndex+' · '+(lootItems.length+1);lootItems.push(item);let reward=rarity==='Mítico'?180:rarity==='Legendario'?120:rarity==='Épico'?80:rarity==='Raro'?55:30;coins+=reward;if(rarity==='Mítico')gems+=25;else if(rarity==='Legendario')gems+=15;else gems+=6;potions+=2;manaPotions+=1;worldProgress=Math.max(worldProgress,Math.min(5,zoneIndex+1));if(zoneIndex===5){allRegionsComplete=true;if(cityPortal)cityPortal.visible=true;say('¡Las cinco regiones están conquistadas! Se ha abierto el portal a la Gran Ciudad.');}say('¡Cofre abierto! Obtuviste: '+item);$('missionText').textContent='Recompensa: '+item+'. +2 pociones, +1 maná y progreso regional actualizado.';nextZoneGate.g.visible=false;Object.values(zoneNextGates).forEach(p=>p.g.visible=false);$('missionText').textContent=zoneIndex<5?'¡Puerta de la siguiente región desbloqueada! Sigue el camino hacia el norte.':'¡Cinco regiones conquistadas! El portal a la Gran Ciudad ya está disponible.';restoreProgressionGates();hud();saveGame();}
@@ -508,7 +529,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==camId)re
 function stopCam(e){if(e.pointerId===camId)camId=null}renderer.domElement.addEventListener('pointerup',stopCam);renderer.domElement.addEventListener('pointercancel',stopCam);
 let held=false,atk=0,anim=0;$('attack').addEventListener('pointerdown',e=>{e.preventDefault();held=true;$('attack').setPointerCapture(e.pointerId);atk=0});function stopAtk(){held=false}$('attack').addEventListener('pointerup',stopAtk);$('attack').addEventListener('pointercancel',stopAtk);$('attack').addEventListener('lostpointercapture',stopAtk);
 function attack(){anim=.3;playHeroAnim(heroClass==='Warrior'?'Sword_Attack':heroClass==='Wizard'||heroClass==='Cleric'?'Spell1':heroClass==='Monk'?'Attack':heroClass==='Ranger'?'Bow_Shoot':'Dagger_Attack');for(const e of enemies){if(e.dead)continue;if(hero.position.distanceTo(e.g.position)<3.7){e.hp-=(e.big?24:40)+weaponBonus();e.fill.style.width=Math.max(0,e.hp/e.max*100)+'%';if(e.hp<=0)kill(e)}}}
-$('interact').addEventListener('pointerdown',e=>{e.preventDefault();if(Math.hypot(hero.position.x,hero.position.z+35)<8.5&&Math.abs(hero.position.x)<8.5){fortressGateOpen=!fortressGateOpen;fortressGateTarget=fortressGateOpen?Math.PI/2:0;say(fortressGateOpen?'El portón de la fortaleza se abre.':'El portón de la fortaleza se cierra.');saveGame();return;}if(!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7){inGrandCity=true;inCastleWorld=false;cityReturnPortal.visible=true;cityPortal.visible=false;$('missionText').textContent='Has llegado a la Gran Ciudad. Explora sus murallas, plazas y distritos.';saveGame();return}if(inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7){inGrandCity=false;cityPortal.visible=true;cityReturnPortal.visible=false;$('missionText').textContent='Has regresado a las Tierras Volcánicas.';saveGame();return}if(bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5){openBossChest();return}if(!inCastleWorld){let shop=shopPoints.find(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);if(shop){openVillageShop(shop);return}}if(!battle&&inCastleWorld&&!bossDone){beginCastle();return}if(battle&&kills>=8&&!doorUnlocked)openCastleDoor()});
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();if(starterChest&&!starterChestClaimed&&hero.position.distanceTo(starterChest.position)<5){openStarterChest();return;}if(Math.hypot(hero.position.x,hero.position.z+35)<8.5&&Math.abs(hero.position.x)<8.5){fortressGateOpen=!fortressGateOpen;fortressGateTarget=fortressGateOpen?Math.PI/2:0;say(fortressGateOpen?'El portón de la fortaleza se abre.':'El portón de la fortaleza se cierra.');saveGame();return;}if(!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7){inGrandCity=true;inCastleWorld=false;cityReturnPortal.visible=true;cityPortal.visible=false;$('missionText').textContent='Has llegado a la Gran Ciudad. Explora sus murallas, plazas y distritos.';saveGame();return}if(inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7){inGrandCity=false;cityPortal.visible=true;cityReturnPortal.visible=false;$('missionText').textContent='Has regresado a las Tierras Volcánicas.';saveGame();return}if(bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5){openBossChest();return}if(!inCastleWorld){let shop=shopPoints.find(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);if(shop){openVillageShop(shop);return}}if(!battle&&inCastleWorld&&!bossDone){beginCastle();return}if(battle&&kills>=8&&!doorUnlocked)openCastleDoor()});
 function showPanel(title,body){$('panelContent').innerHTML='<h2>'+title+'</h2>'+body;$('panel').style.display='block'}
 const shopPoints=[{x:-24,z:-2,name:'Herrería',kind:'smith'},{x:24,z:-2,name:'Alquimia',kind:'alchemist'},{x:-24,z:16,name:'Mercado',kind:'market'},{x:24,z:16,name:'Posada',kind:'inn'}];
 function openVillageShop(shop){if(shop.kind==='smith')showPanel('⚒️ Herrería',`<p>El herrero puede fabricar equipo básico y mejorar tus objetos.</p><p>Materiales: se usan monedas de la aventura.</p><button id="craftArmor">Fabricar armadura (80 monedas)</button><button id="upgradeGear">Mejorar equipo (120 monedas)</button>`);else if(shop.kind==='alchemist')showPanel('⚗️ Alquimia',`<p>Prepara pociones para tus expediciones.</p><button id="craftHp">Fabricar poción de vida (35 monedas)</button><button id="craftMp">Fabricar poción de maná (30 monedas)</button>`);else if(shop.kind==='market')showPanel('🏪 Mercado',`<p>Compra suministros para tu viaje.</p><button id="buyHp">Poción de vida (30 monedas)</button><button id="buyMp">Poción de maná (25 monedas)</button>`);else showPanel('🏡 Posada',`<p>Descansa y recupera tu salud y maná.</p><button id="rest">Descansar (15 monedas)</button>`);}
@@ -594,9 +615,11 @@ for(const e of enemies){if(e.dead)continue;let d=hero.position.distanceTo(e.g.po
 renderer.render(scene,camera)}
 
 // === ACTUALIZACIÓN 2.6: EQUIPO ARTICULADO Y PORTALES DE MAMPOSTERÍA ===
-let gearBootL=null,gearBootR=null,gearLegL=null,gearLegR=null;
+let gearBootL=null,gearBootR=null,gearLegL=null,gearLegR=null,gearWeaponModel=null;
 function applyGearVisuals(){
  gearHeadGroup=gearChestGroup=null;
+ if(gearWeaponModel&&gearWeaponModel.parent)gearWeaponModel.parent.remove(gearWeaponModel);
+ gearWeaponModel=null;
  if(!gearVisuals)return;
  while(gearVisuals.children.length){const o=gearVisuals.children[0];gearVisuals.remove(o);}
  gearBootL=gearBootR=gearLegL=gearLegR=null;
@@ -649,29 +672,31 @@ function applyGearVisuals(){
   }
  }
  if(equippedGear.weapon){
-  const swordModel=new THREE.Group();gearVisuals.add(swordModel);
+  const swordModel=gearWeaponModel=new THREE.Group();
   put(swordModel,new THREE.BoxGeometry(.095,1.05,.13),steel,0,.52,0);
   put(swordModel,new THREE.ConeGeometry(.09,.28,4),steel,0,1.17,0);
   put(swordModel,new THREE.BoxGeometry(.46,.09,.16),gold,0,.04,0);
   put(swordModel,new THREE.CylinderGeometry(.055,.055,.32,8),leather,0,-.16,0);
-  swordModel.position.set(.63,1.03,.12);swordModel.rotation.z=-.25;
+  if(classModel)gearVisuals.add(swordModel);
+  else {ra.add(swordModel);swordModel.position.set(0,-.68,.08);}
  }
 }
 
 // Localiza huesos humanoides por nombre y sigue sus transformaciones para que
 // las piezas de armadura permanezcan pegadas al personaje animado.
 let gearHeadGroup=null,gearChestGroup=null,gearBoundModel=null;
-let gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null};
+let gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null,rightHand:null};
 function normalizedBoneName(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]/g,'');}
 function bindGearBones(){
  if(!classModel||gearBoundModel===classModel)return;
- gearBoundModel=classModel;gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null};
+ gearBoundModel=classModel;gearRig={head:null,chest:null,leftLeg:null,rightLeg:null,leftFoot:null,rightFoot:null,rightHand:null};
  const bones=[];classModel.traverse(o=>{if(o.isBone)bones.push(o)});
  const pick=(tests)=>bones.find(b=>tests.some(t=>normalizedBoneName(b.name).includes(t)))||null;
  gearRig.head=pick(['head']);
  gearRig.chest=pick(['chest','spine2','spine1','upperchest']);
  gearRig.leftFoot=pick(['leftfoot','footl','foot_left','leftankle']);
  gearRig.rightFoot=pick(['rightfoot','footr','foot_right','rightankle']);
+ gearRig.rightHand=pick(['righthand','handr','handright','rightwrist','wristr']);
  gearRig.leftLeg=pick(['leftupleg','leftthigh','thighl','leftleg','legl']);
  gearRig.rightLeg=pick(['rightupleg','rightthigh','thighr','rightleg','legr']);
 }
@@ -690,6 +715,7 @@ function syncGearToRig(){
  syncGearGroup(gearLegR,gearRig.rightLeg,new THREE.Vector3(.22,.82,0));
  syncGearGroup(gearBootL,gearRig.leftFoot,new THREE.Vector3(-.22,.12,0));
  syncGearGroup(gearBootR,gearRig.rightFoot,new THREE.Vector3(.22,.12,0));
+ if(gearWeaponModel){syncGearGroup(gearWeaponModel,gearRig.rightHand,new THREE.Vector3(.48,1.15,0));}
 }
 // Every portal gains a carved stone footing and individual voussoirs around its arch.
 const portalFactory=portal;
@@ -808,7 +834,7 @@ loop=function(){
  }else syncGearToRig();
 };
 
-loadGame();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
+loadGame();if(!starterChestClaimed)makeStarterChest();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
 setInterval(()=>{hud();saveGame()},10000);
 addEventListener('beforeunload',saveGame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
