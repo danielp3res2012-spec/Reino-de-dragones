@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reino de Dragones 3D</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reino de Dragones 3D · Actualización 2.6</title>
 <style>body{margin:0;background:#101820;color:white;font:16px Arial;display:grid;place-items:center;min-height:100vh;text-align:center}main{max-width:520px;padding:24px}progress{width:100%;height:18px}small{color:#b9c5ce}</style></head>
 <body><main><h2>REINO DE DRAGONES 3D</h2><p id="msg">Cargando el juego...</p><progress id="bar" max="100" value="0"></progress><p><small>No cierres esta página mientras carga.</small></p></main>
 <script>
@@ -17,7 +17,7 @@
   const html=chunks.join('');
   document.open();document.write(html);document.close();
  } catch(e) {
-  document.getElementById('msg').textContent='Error: '+e.message+'. Comprueba que subiste la carpeta partes completa.';
+  document.getElementById('msg').textContent='Error: '+e.message+'. Comprueba que las 12 partes estén en la raíz del repositorio.';
  }
 })();
 </script></body></html>
