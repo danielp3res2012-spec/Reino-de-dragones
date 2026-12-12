@@ -560,32 +560,56 @@ $('panelContent').addEventListener('click',e=>{
  if(e.target.id==='rest'){if(coins<15){say('No tienes suficientes monedas.');return}coins-=15;health=100;mp=maxMp;hud();saveGame();say('Has descansado.')}
 });
 $('auctionBtn').onclick=()=>showPanel('🔒 Casa de subastas',`<p>La subasta está bloqueada en esta versión.</p><p>Se activará cuando exista un servidor online para intercambiar objetos de forma segura con otros jugadores.</p><button disabled>Subasta no disponible</button>`);
-$('settingsBtn').onclick=()=>showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.6</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><hr><h3>🎮 Personalizar HUD</h3><p>Tamaño del joystick: <b id="joySizeValue">112 px</b></p><input id="joySizeControl" type="range" min="80" max="160" step="4" value="112" style="width:100%"><p>Tamaño de los botones: <b id="buttonSizeValue">100%</b></p><input id="buttonSizeControl" type="range" min="70" max="140" step="5" value="100" style="width:100%"><p style="font-size:12px">Los ajustes se guardan automáticamente en este dispositivo.</p><button id="resetHud">Restablecer tamaños</button><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);
+$('settingsBtn').onclick=()=>showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.6</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><hr><h3>🎮 Personalizar HUD</h3><p>Joystick: <b id="joySizeValue">112 px</b></p><input id="joySizeControl" type="range" min="80" max="170" step="2" value="112" style="width:100%"><p>Ataque: <b id="attackSizeValue">100%</b></p><input id="attackSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Hechizo: <b id="spellSizeValue">100%</b></p><input id="spellSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Especial: <b id="specialSizeValue">100%</b></p><input id="specialSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Interactuar: <b id="interactSizeValue">100%</b></p><input id="interactSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de vida: <b id="useHpSizeValue">100%</b></p><input id="useHpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p>Poción de maná: <b id="useMpSizeValue">100%</b></p><input id="useMpSizeControl" type="range" min="65" max="150" step="5" value="100" style="width:100%"><p style="font-size:12px">Los tamaños se guardan automáticamente en este dispositivo y se conservan al volver a entrar.</p><button id="resetHud">Restablecer tamaños</button><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);
 const HUD_PREF_KEY='reino_dragones_hud_v1';
-function readHudPrefs(){try{return JSON.parse(localStorage.getItem(HUD_PREF_KEY))||{joy:112,buttons:100}}catch(e){return {joy:112,buttons:100}}}
+const HUD_DEFAULTS={joy:112,attack:100,spell:100,special:100,interact:100,useHp:100,useMp:100};
+function readHudPrefs(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(HUD_PREF_KEY))||{};
+  return {...HUD_DEFAULTS,...saved,
+   joy:Math.max(80,Math.min(170,Number(saved.joy)||112)),
+   attack:Math.max(65,Math.min(150,Number(saved.attack)||100)),
+   spell:Math.max(65,Math.min(150,Number(saved.spell)||100)),
+   special:Math.max(65,Math.min(150,Number(saved.special)||100)),
+   interact:Math.max(65,Math.min(150,Number(saved.interact)||100)),
+   useHp:Math.max(65,Math.min(150,Number(saved.useHp)||100)),
+   useMp:Math.max(65,Math.min(150,Number(saved.useMp)||100))
+  };
+ }catch(e){return {...HUD_DEFAULTS};}
+}
 function applyHudPrefs(persist=true){
  const p=readHudPrefs(),joyEl=$('joystick'),stickEl=$('stick');
  if(joyEl){joyEl.style.width=p.joy+'px';joyEl.style.height=p.joy+'px';}
- if(stickEl){stickEl.style.width=Math.round(p.joy*.36)+'px';stickEl.style.height=Math.round(p.joy*.36)+'px';stickEl.style.left='32%';stickEl.style.top='32%';}
- const k=p.buttons/100,sizes={attack:[84,84],spell:[88,68],special:[88,68],interact:[88,48],useHp:[90,38],useMp:[90,38]};
- for(const [id,base] of Object.entries(sizes)){const el=$(id);if(el){el.style.width=Math.round(base[0]*k)+'px';el.style.height=Math.round(base[1]*k)+'px';el.style.fontSize=Math.max(10,Math.round(13*k))+'px';}}
- const jv=$('joySizeValue'),bv=$('buttonSizeValue'),jr=$('joySizeControl'),br=$('buttonSizeControl');
- if(jv)jv.textContent=p.joy+' px';if(bv)bv.textContent=p.buttons+'%';if(jr)jr.value=p.joy;if(br)br.value=p.buttons;
+ if(stickEl){const inner=Math.round(p.joy*.36);stickEl.style.width=inner+'px';stickEl.style.height=inner+'px';stickEl.style.left='32%';stickEl.style.top='32%';}
+ const sizes={attack:[84,84],spell:[88,68],special:[88,68],interact:[88,48],useHp:[116,44],useMp:[116,44]};
+ for(const [id,base] of Object.entries(sizes)){
+  const el=$(id),scale=p[id]/100;
+  if(el){el.style.width=Math.round(base[0]*scale)+'px';el.style.height=Math.round(base[1]*scale)+'px';el.style.fontSize=Math.max(10,Math.round(13*scale))+'px';}
+  const value=$(id+'SizeValue'),range=$(id+'SizeControl');
+  if(value)value.textContent=p[id]+'%';
+  if(range)range.value=p[id];
+ }
+ const jv=$('joySizeValue'),jr=$('joySizeControl');
+ if(jv)jv.textContent=p.joy+' px';if(jr)jr.value=p.joy;
  if(persist)try{localStorage.setItem(HUD_PREF_KEY,JSON.stringify(p))}catch(e){}
 }
 $('panelContent').addEventListener('input',e=>{
- if(e.target.id==='joySizeControl'||e.target.id==='buttonSizeControl'){
-  const p=readHudPrefs();if(e.target.id==='joySizeControl')p.joy=Number(e.target.value);else p.buttons=Number(e.target.value);
-  try{localStorage.setItem(HUD_PREF_KEY,JSON.stringify(p))}catch(err){}
+ const ids={attack:'attack',spell:'spell',special:'special',interact:'interact',useHp:'useHp',useMp:'useMp'};
+ const p=readHudPrefs();
+ if(e.target.id==='joySizeControl')p.joy=Number(e.target.value);
+ else{
+  const id=Object.keys(ids).find(k=>k+'SizeControl'===e.target.id);
+  if(!id)return;
+  p[id]=Number(e.target.value);
+ }
+ try{localStorage.setItem(HUD_PREF_KEY,JSON.stringify(p))}catch(err){}
+ applyHudPrefs(false);
+});
+$('panelContent').addEventListener('click',e=>{
+ if(e.target.id==='resetHud'){
+  try{localStorage.removeItem(HUD_PREF_KEY)}catch(err){}
   applyHudPrefs(false);
  }
-});
-$('panelContent').addEventListener('click',e=>{if(e.target.id==='resetHud'){try{localStorage.removeItem(HUD_PREF_KEY)}catch(err){}applyHudPrefs(false);}});
-$('panelContent').addEventListener('click',e=>{
- if(e.target.id==='saveNow'){saveGame();say('Partida guardada.')}
- if(e.target.id==='loadNow'){loadGame();hud();say('Partida cargada.')}
- if(e.target.id==='openClassChange'&&level>=classUpgradeAt){$('panel').style.display='none';showClassPicker(true)}
- if(e.target.id==='upgradeClass'&&level>=classUpgradeAt){maxMp+=10;mp=maxMp;classUpgradeAt=Math.max(classUpgradeAt,Math.floor(level/30+1)*30);hud();saveGame();say('¡Clase mejorada! +10 MP máximo.');$('settingsBtn').click()}
 });
 function showClassPicker(isChange){classPickerIsChange=isChange;$('classSelectTitle').textContent=isChange?'Cambiar de clase':'Elige tu clase inicial';$('classSelectText').textContent=isChange?'Elige una nueva clase. Tu personaje conservará su nivel y progreso.':'Esta será tu clase inicial y quedará guardada. Podrás cambiarla o mejorarla al llegar al nivel 30.';$('cancelClassChange').style.display=isChange?'inline-block':'none';$('classChoices').innerHTML=Object.keys(classData).map(c=>`<button data-pick-class="${c}">${c}<br><small>MP ${classData[c].mp}</small></button>`).join('');$('classSelectOverlay').style.display='flex';}
 $('classChoices').addEventListener('click',e=>{let c=e.target.closest('[data-pick-class]')?.dataset.pickClass;if(!c)return;if(classPickerIsChange&&level<classUpgradeAt)return;if(classPickerIsChange)classUpgradeAt=(Math.floor(level/30)+1)*30;heroClass=c;maxMp=classData[c].mp+(level>=30?Math.floor(level/30)*10:0);mp=maxMp;classChosen=true;M.armor.color.setHex(classData[c].color);loadClassModel(c);$('classSelectOverlay').style.display='none';hud();saveGame();say('Clase seleccionada: '+c);});
