@@ -454,7 +454,7 @@ loop=function(){
  if(gearBootL){gearBootL.rotation.x=ll.rotation.x;gearBootR.rotation.x=rl.rotation.x;}
 };
 
-loadGame();loadClassModel(heroClass);hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
+loadGame();hud();if(!classChosen)showClassPicker(false);camera.position.set(0,5,8);camera.lookAt(0,1,0);loop();
 setInterval(()=>{hud();saveGame()},10000);
 addEventListener('beforeunload',saveGame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
