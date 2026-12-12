@@ -345,7 +345,7 @@ function loadGame(){
 }
 function say(s){$('message').textContent=s;$('message').style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>$('message').style.display='none',2200)}
 const bossTexture=(()=>{const c=document.createElement('canvas');c.width=256;c.height=256;const x=c.getContext('2d');x.fillStyle='#32191d';x.fillRect(0,0,256,256);for(let y=0;y<256;y+=22)for(let xx=0;xx<256;xx+=24){x.fillStyle=((xx+y)%48===0)?'#8a3430':'#5a2428';x.beginPath();x.ellipse(xx+12+(y%44?12:0),y+10,10,7,0,0,Math.PI*2);x.fill();x.strokeStyle='#b45a42';x.lineWidth=1;x.stroke()}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t})();
-const proceduralDragonKinds=new Set(['Wyvern','ForestDrake','ShadowDrake','FrostWyrm','AshDrake','MagmaWyvern','ForestTitan','GraveKnight','FrostGolem','MagmaDrake']);
+const proceduralDragonKinds=new Set(['Wyvern','ForestDrake','ShadowDrake','FrostWyrm','AshDrake','MagmaWyvern','ForestTitan','GraveKnight','FrostGolem','MagmaDrake','StormDrake','SandWyrm','VenomHydra','CrystalWyrm','AshHydra']);
 function createDragonCreature(kind){
  const palettes={
   Wyvern:{body:0x587d45,belly:0xb2a86a,wing:0x35583d,spine:0xb4a75b,eye:0xf4d45f},
@@ -357,7 +357,12 @@ function createDragonCreature(kind){
   ForestTitan:{body:0x587d45,belly:0xb2a86a,wing:0x35583d,spine:0xb4c26b,eye:0xe7e76a},
   GraveKnight:{body:0x454354,belly:0x9691a3,wing:0x282532,spine:0xb4a7be,eye:0xe1b8ff},
   FrostGolem:{body:0x78b8d2,belly:0xd2f1f4,wing:0x4b8ea9,spine:0xdafaff,eye:0x8ef5ff},
-  MagmaDrake:{body:0x853729,belly:0xd47a3d,wing:0x492329,spine:0xff8a38,eye:0xffe078}
+  MagmaDrake:{body:0x853729,belly:0xd47a3d,wing:0x492329,spine:0xff8a38,eye:0xffe078},
+  StormDrake:{body:0x335b86,belly:0xb8d4e2,wing:0x26394f,spine:0x79dcff,eye:0xffef8a},
+  SandWyrm:{body:0x9a7137,belly:0xe1c68c,wing:0x76532d,spine:0xe9d18c,eye:0xffdf72},
+  VenomHydra:{body:0x356b4c,belly:0xa4c27b,wing:0x244b39,spine:0x7fe06b,eye:0xd9ff58},
+  CrystalWyrm:{body:0x6fabb8,belly:0xd7f4f6,wing:0x4d879a,spine:0xb5faff,eye:0xaaffff},
+  AshHydra:{body:0x823426,belly:0xe08a45,wing:0x4c2526,spine:0xffa04d,eye:0xffed82}
  };
  const p=palettes[kind]||palettes.Wyvern,root=new THREE.Group();
  const bodyMat=new THREE.MeshStandardMaterial({color:p.body,roughness:.72,metalness:.14});
@@ -410,11 +415,58 @@ function createDragonCreature(kind){
  // Back ridges and glowing chest scale.
  for(let i=0;i<10;i++)addPart(new THREE.ConeGeometry(.13,.38,5),spineMat,0,1.86,-.88+i*.25).rotation.x=-.18;
  ball(0,1.33,.97,.19,.23,.12,eyeMat);
+ if(kind==='VenomHydra'||kind==='AshHydra'){
+  for(const side of [-1,1]){
+   const neckCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(side*.42,1.42,.72),
+    new THREE.Vector3(side*.78,1.72,1.02),
+    new THREE.Vector3(side*1.08,2.16,1.38)
+   ]);
+   const neck=new THREE.Mesh(new THREE.TubeGeometry(neckCurve,16,.145,8,false),bodyMat);
+   neck.castShadow=true;neck.receiveShadow=true;root.add(neck);
+   addPart(new THREE.SphereGeometry(.27,16,12),bodyMat,side*1.1,2.2,1.43,1.1,.85,1.2);
+   addPart(new THREE.SphereGeometry(.19,14,10),bellyMat,side*1.1,2.12,1.68,1.08,.55,.72);
+   addPart(new THREE.SphereGeometry(.055,10,8),eyeMat,side*1.02,2.27,1.7);
+   const horn=addPart(new THREE.ConeGeometry(.11,.42,6),spineMat,side*1.22,2.55,1.25);
+   horn.rotation.z=-side*.28;
+  }
+ }
+ if(kind==='CrystalWyrm'){
+  const crystalMat=new THREE.MeshStandardMaterial({color:0x9ceeff,roughness:.2,metalness:.18,transparent:true,opacity:.92,emissive:0x1c7188,emissiveIntensity:.32});
+  for(let i=0;i<11;i++){
+   const z=-1.02+i*.25;
+   const spike=addPart(new THREE.ConeGeometry(.16,.62+(i%3)*.12,6),crystalMat,0,1.97,z,1,1.25,1);
+   spike.rotation.z=(i%2?.12:-.12);
+  }
+  for(const side of [-1,1])addPart(new THREE.ConeGeometry(.2,.74,6),crystalMat,side*.5,1.8,-.62);
+ }
+ if(kind==='SandWyrm'){
+  for(let i=0;i<12;i++){
+   const z=-1.1+i*.2;
+   const plate=addPart(new THREE.DodecahedronGeometry(.23,0),spineMat,0,1.83,z,1.25,.72,1.4);
+   plate.rotation.z=(i%2?.14:-.14);
+  }
+  for(const side of [-1,1]){
+   const tusk=addPart(new THREE.ConeGeometry(.14,.58,7),spineMat,side*.42,2.08,1.54);
+   tusk.rotation.z=-side*.38;
+  }
+ }
+ if(kind==='StormDrake'){
+  const sparkMat=new THREE.MeshStandardMaterial({color:0xa5ecff,emissive:0x329dff,emissiveIntensity:1.5,metalness:.25,roughness:.25});
+  for(let i=0;i<8;i++){
+   const z=-.86+i*.27;
+   addPart(new THREE.ConeGeometry(.12,.42,5),sparkMat,0,2.12,z,1,1.35,1).rotation.z=(i%2?.1:-.1);
+  }
+  for(const side of [-1,1]){
+   addPart(new THREE.SphereGeometry(.16,12,10),sparkMat,side*1.55,1.95,-.42);
+   addPart(new THREE.ConeGeometry(.14,.48,5),spineMat,side*1.45,2.05,-.42).rotation.z=-side*.5;
+  }
+ }
  root.userData.dragonWings=wings;root.userData.dragonTail=tailPivot;
  return root;
 }
 function monster(big=false){
- const kindPools={1:['Slime','Skeleton','Bat','Wyvern'],2:['Wolf','ForestGolem','Bandit','ForestDrake'],3:['Wraith','GraveHound','Skeleton','ShadowDrake'],4:['IceWolf','FrostSprite','IceGolem','FrostWyrm'],5:['FireImp','LavaBeast','AshDrake','MagmaWyvern']};const kinds=kindPools[zoneIndex]||['Slime','Skeleton','Bat'];const bossKinds={1:'Dragon',2:'ForestTitan',3:'GraveKnight',4:'FrostGolem',5:'MagmaDrake'};const kind=big?(bossKinds[zoneIndex]||'Dragon'):kinds[(monsterCounter++)%kinds.length];
+ const kindPools={1:['Slime','Skeleton','Bat','Wyvern'],2:['Wolf','ForestGolem','Bandit','ForestDrake','SandWyrm','StormDrake'],3:['Wraith','GraveHound','Skeleton','ShadowDrake','VenomHydra'],4:['IceWolf','FrostSprite','IceGolem','FrostWyrm','CrystalWyrm'],5:['FireImp','LavaBeast','AshDrake','MagmaWyvern','AshHydra']};const kinds=kindPools[zoneIndex]||['Slime','Skeleton','Bat'];const bossKinds={1:'Dragon',2:'ForestTitan',3:'GraveKnight',4:'FrostGolem',5:'MagmaDrake'};const kind=big?(bossKinds[zoneIndex]||'Dragon'):kinds[(monsterCounter++)%kinds.length];
  const g=new THREE.Group();let visual=null,articulated=[];
  const dragonTemplate=MONSTER_TEMPLATES[kind]||(big&&zoneIndex>1?MONSTER_TEMPLATES.Dragon:null);
  if(dragonTemplate){
@@ -684,8 +736,17 @@ function addPortalMasonry(p){
  // Ciudad amurallada, con plaza, torres, calles y edificios de piedra.
  const grandCity=new THREE.Group();grandCity.position.set(0,0,-1900);scene.add(grandCity);
  const cityStone=mat(0x777b80,.9),cityRoof=mat(0x394b60,.85),cityGold=mat(0xb68b45,.55),cityRoad=mat(0x77716a,.95);
- const cityFloor=add(grandCity,new THREE.PlaneGeometry(330,330),M.grass,0,-.05,0);cityFloor.rotation.x=-Math.PI/2;
- const cityStreet=add(grandCity,new THREE.PlaneGeometry(18,260),cityRoad,0,.01,0);cityStreet.rotation.x=-Math.PI/2;
+
+ const cityStreet=add(grandCity,new THREE.PlaneGeometry(18,420),cityRoad,0,.01,0);cityStreet.rotation.x=-Math.PI/2;
+ const cityCrossStreet=add(grandCity,new THREE.PlaneGeometry(210,12),cityRoad,0,.012,-8);cityCrossStreet.rotation.x=-Math.PI/2;
+ const cityEntryPlaza=add(grandCity,new THREE.CircleGeometry(28,48),cityRoad,0,.016,86);cityEntryPlaza.rotation.x=-Math.PI/2;
+ // Fuente de piedra en la plaza de entrada, visible desde el camino principal.
+ const cityFountain=new THREE.Group();cityFountain.position.set(0,0,48);grandCity.add(cityFountain);
+ const fountainWater=mat(0x319bc1,.22,.38);
+ add(cityFountain,new THREE.CylinderGeometry(2.7,3.1,.62,24),cityStone,0,.31,0);
+ add(cityFountain,new THREE.CylinderGeometry(2.15,2.15,.12,24),fountainWater,0,.67,0);
+ add(cityFountain,new THREE.CylinderGeometry(.68,.92,1.75,16),cityGold,0,1.45,0);
+ add(cityFountain,new THREE.SphereGeometry(.44,16,12),new THREE.MeshBasicMaterial({color:0x71dcff}),0,2.42,0);
  function cityTower(x,z){const t=new THREE.Group();t.position.set(x,0,z);grandCity.add(t);cube(t,0,3,0,5,6,5,cityStone);const roof=add(t,new THREE.ConeGeometry(3.8,3.2,4),cityRoof,0,7.5,0);roof.rotation.y=Math.PI/4;cube(t,0,6.2,0,5.6,.5,5.6,cityGold);}
  for(const x of [-105,105])for(const z of [-105,105])cityTower(x,z);
  for(const side of [-1,1]){cube(grandCity,side*120,5,0,5,10,245,cityStone);if(side===-1){cube(grandCity,-82,5,side*120,80,10,5,cityStone);cube(grandCity,82,5,side*120,80,10,5,cityStone);cube(grandCity,0,10,side*120,45,1.5,5,cityGold);cube(grandCity,-23,5,side*120,3,10,5,cityStone);cube(grandCity,23,5,side*120,3,10,5,cityStone);}else cube(grandCity,0,5,side*120,245,10,5,cityStone);for(let z=-100;z<=100;z+=40)cityTower(side*120,z);for(let x=-100;x<=100;x+=40)cityTower(x,side*120);}addBlocker(-120,-1900,5,245);addBlocker(120,-1900,5,245);addBlocker(0,-2020,245,5);addBlocker(-82,-1780,80,5);addBlocker(82,-1780,80,5);

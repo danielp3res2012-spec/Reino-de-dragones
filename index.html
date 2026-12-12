@@ -23,8 +23,8 @@ small{color:#b9c5ce}
  const total=12,chunks=new Array(total);let completed=0;
  async function loadPart(i){
   const n=String(i+1).padStart(2,'0');
-  let r=await fetch('./parte-'+n+'.txt?v=3.1');
-  if(!r.ok)r=await fetch('./parte-'+n+'.txt?v=3.1&retry=1');
+  let r=await fetch('./parte-'+n+'.txt?v=3.2');
+  if(!r.ok)r=await fetch('./parte-'+n+'.txt?v=3.2&retry=1');
   if(!r.ok)throw new Error('No se pudo cargar la parte '+(i+1)+' ('+r.status+')');
   chunks[i]=await r.text();completed++;
   document.getElementById('bar').value=Math.round(completed/total*100);
