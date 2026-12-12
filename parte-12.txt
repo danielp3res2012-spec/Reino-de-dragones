@@ -215,11 +215,11 @@ $('panelContent').addEventListener('click',e=>{
  if(e.target.id==='craftHp'){if(coins<35){say('No tienes suficientes monedas.');return}coins-=35;potions++;hud();saveGame();say('Poción fabricada.')}
  if(e.target.id==='craftMp'){if(coins<30){say('No tienes suficientes monedas.');return}coins-=30;manaPotions++;hud();saveGame();say('Poción de maná fabricada.')}
  if(e.target.id==='craftArmor'){if(coins<80){say('No tienes suficientes monedas.');return}coins-=80;lootItems.push('Peto de herrería · Común');hud();saveGame();say('¡Armadura fabricada!')}
- if(e.target.id==='upgradeGear'){if(coins<120||!lootItems.length){say('Necesitas 120 monedas y tener equipo.');return}coins-=120;lootItems[lootItems.length-1]+=' · Mejorado';hud();saveGame();say('¡Equipo mejorado!')}
+ if(e.target.id==='upgradeGear'){if(coins<120||!lootItems.length){say('Necesitas 120 monedas y tener equipo.');return}coins-=120;const oldItem=lootItems[lootItems.length-1],newItem=oldItem+' · Mejorado',slot=gearSlotFor(oldItem,lootItems.length-1);lootItems[lootItems.length-1]=newItem;if(equippedGear[slot]===oldItem)equippedGear[slot]=newItem;applyGearVisuals();hud();saveGame();say('¡Equipo mejorado!')}
  if(e.target.id==='rest'){if(coins<15){say('No tienes suficientes monedas.');return}coins-=15;health=100;mp=maxMp;hud();saveGame();say('Has descansado.')}
 });
 $('auctionBtn').onclick=()=>showPanel('🔒 Casa de subastas',`<p>La subasta está bloqueada en esta versión.</p><p>Se activará cuando exista un servidor online para intercambiar objetos de forma segura con otros jugadores.</p><button disabled>Subasta no disponible</button>`);
-$('settingsBtn').onclick=()=>showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.3</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);
+$('settingsBtn').onclick=()=>showPanel('⚙️ Ajustes',`<p>REINO DE DRAGONES 3D — 2.6</p><p>Tu clase: <b>${heroClass}</b></p><p>${level>=classUpgradeAt?'Ya puedes cambiar o mejorar tu clase.':'Desbloqueo de cambio/mejora en el nivel '+classUpgradeAt+'.'}</p>${level>=classUpgradeAt?'<button id="openClassChange">Cambiar clase</button><button id="upgradeClass">Mejorar clase (+10 MP máximo)</button>':''}<p id="saveStatus">Guardado automático activo</p><p>La partida se guarda en este dispositivo.</p><button id="saveNow">Guardar ahora</button><button id="loadNow">Cargar partida</button>`);
 $('panelContent').addEventListener('click',e=>{
  if(e.target.id==='saveNow'){saveGame();say('Partida guardada.')}
  if(e.target.id==='loadNow'){loadGame();hud();say('Partida cargada.')}
@@ -307,13 +307,15 @@ function applyGearVisuals(){
  }
  if(equippedGear.boots){
   gearBootL=new THREE.Group();gearBootR=new THREE.Group();
-  gearBootL.position.set(-.22,.42,0);gearBootR.position.set(.22,.42,0);
+  gearBootL.position.set(-.22,.85,0);gearBootR.position.set(.22,.85,0);
   gearVisuals.add(gearBootL,gearBootR);
   for(const g of [gearBootL,gearBootR]){
-   put(g,new THREE.BoxGeometry(.34,.43,.34),darkSteel,0,-.12,0);
-   put(g,new THREE.BoxGeometry(.39,.18,.57),leather,0,-.34,.12);
-   put(g,new THREE.BoxGeometry(.34,.09,.53),gold,0,-.39,.12);
-   put(g,new THREE.BoxGeometry(.3,.12,.12),steel,0,-.13,.2);
+   put(g,new THREE.BoxGeometry(.34,.42,.34),darkSteel,0,-.48,0);
+   put(g,new THREE.BoxGeometry(.39,.18,.57),leather,0,-.72,.12);
+   put(g,new THREE.BoxGeometry(.34,.09,.53),gold,0,-.82,.12);
+   put(g,new THREE.BoxGeometry(.3,.12,.12),steel,0,-.48,.2);
+   for(let strapY of [-.43,-.57]){const strap=put(g,new THREE.BoxGeometry(.365,.045,.36),gold,0,strapY,.01);strap.rotation.x=.04;}
+   put(g,new THREE.BoxGeometry(.16,.055,.08),steel,0,-.62,.29);
   }
  }
  if(equippedGear.weapon){
