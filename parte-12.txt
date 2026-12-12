@@ -508,7 +508,8 @@ function makeStarterChest(){
 }
 function openStarterChest(){
  if(!starterChest||starterChestClaimed||hero.position.distanceTo(starterChest.position)>5)return;
- starterChestClaimed=true;starterChest.userData.lid.rotation.x=-1.05;
+ starterChestClaimed=true;
+ if(starterChest.userData.lid)starterChest.userData.lid.rotation.x=-1.05;
  const starterItems=['Espada Común','Casco Común','Peto Común','Pantalones Comunes','Botas Comunes'];
  for(const item of starterItems)if(!lootItems.includes(item))lootItems.push(item);
  equippedGear={weapon:'Espada Común',head:'Casco Común',chest:'Peto Común',legs:'Pantalones Comunes',boots:'Botas Comunes'};
@@ -516,6 +517,8 @@ function openStarterChest(){
  applyGearVisuals();hud();saveGame();
  $('missionText').textContent='¡Equipo común recibido! Ya puedes combatir y explorar las regiones.';
  say('¡Bienvenido! Recibiste un conjunto común y pociones.');
+ const openedChest=starterChest;
+ setTimeout(()=>{if(starterChest===openedChest){scene.remove(openedChest);starterChest=null;}},700);
 }
 function makeBossChest(){if(bossChest)scene.remove(bossChest);bossChest=new THREE.Group();let z=zoneIndex===1?-503:zoneIndex===2?-784:zoneDefs[zoneIndex].center-56;bossChest.position.set(0,0,z);scene.add(bossChest);let wood=mat(0x68401f),gold=mat(0xe2b84e);cube(bossChest,0,.65,0,2.5,1.25,1.5,wood);cube(bossChest,0,1.35,0,2.55,.25,1.55,gold);let lid=add(bossChest,new THREE.BoxGeometry(2.5,.65,1.5),wood,0,1.7,-.05);lid.rotation.x=-.12;cube(bossChest,0,.85,.79,.35,.45,.12,gold);bossChest.userData.lid=lid;bossChestOpened=false;}
 function finishBoss(){if(bossDone)return;bossDone=true;battle=false;worldProgress=Math.max(worldProgress,Math.min(5,zoneIndex+1));restoreProgressionGates();refreshRouteSigns();$('missionText').textContent='¡Jefe derrotado! El siguiente camino está desbloqueado. Acércate al cofre para reclamar tu recompensa.';say('¡Victoria! ¡Apareció un cofre de tesoro!');coins+=50;gems+=8;makeBossChest();hud();saveGame();}
@@ -709,12 +712,13 @@ let off=new THREE.Vector3(Math.sin(yaw)*8,3.1+pitch*3,Math.cos(yaw)*8);camera.po
 let nearCityPortal=!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7;
 let nearCityReturn=inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7;
 let nearVillageGate=Math.hypot(hero.position.x,hero.position.z+35)<8.5&&Math.abs(hero.position.x)<8.5;
+let nearStarterChest=!!starterChest&&!starterChestClaimed&&hero.position.distanceTo(starterChest.position)<5;
 let nearChest=!!bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5;
 let nearShop=!inCastleWorld&&shopPoints.some(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);
 let canStart=inCastleWorld&&!battle&&!bossDone;
-let showInteract=nearCityPortal||nearCityReturn||nearVillageGate||nearChest||nearShop||canStart||(battle&&kills>=8&&!doorUnlocked);
+let showInteract=nearCityPortal||nearCityReturn||nearVillageGate||nearStarterChest||nearChest||nearShop||canStart||(battle&&kills>=8&&!doorUnlocked);
 $('interact').style.display=showInteract?'block':'none';
-$('interact').textContent=nearCityPortal?'ENTRAR A LA GRAN CIUDAD':nearCityReturn?'VOLVER A LAS REGIONES':nearVillageGate?(fortressGateOpen?'CERRAR PORTÓN':'ABRIR PORTÓN'):nearShop?'INTERACTUAR CON TIENDA':nearChest?'ABRIR COFRE':canStart?'INICIAR MISIÓN':'ABRIR PUERTA';
+$('interact').textContent=nearCityPortal?'ENTRAR A LA GRAN CIUDAD':nearCityReturn?'VOLVER A LAS REGIONES':nearVillageGate?(fortressGateOpen?'CERRAR PORTÓN':'ABRIR PORTÓN'):nearStarterChest?'ABRIR COFRE':nearShop?'INTERACTUAR CON TIENDA':nearChest?'ABRIR COFRE':canStart?'INICIAR MISIÓN':'ABRIR PUERTA';
 let p=project(hero,3);$('playerLabel').style.left=p.x+'px';$('playerLabel').style.top=p.y+'px';$('playerLabel').style.transform='translate(-50%,-100%)';
 for(const e of enemies){if(e.dead)continue;let d=hero.position.distanceTo(e.g.position);if(d>24){e.bar.style.display='none';continue}let q=project(e.g,e.big?5.5:3);e.bar.style.display='block';e.bar.style.left=(q.x-35)+'px';e.bar.style.top=q.y+'px'}
 renderer.render(scene,camera)}
