@@ -39,10 +39,10 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text(encoding="utf-8")
-          match = re.search(r'<activity\\b[^>]*android:name="[^"]*MainActivity"[^>]*>', source, re.S)
+          match = re.search(r'<activity\b[^>]*android:name="[^"]*MainActivity"[^>]*>', source, re.S)
           if not match:
               raise SystemExit("No se encontró MainActivity en AndroidManifest.xml")
-          tag = re.sub(r'\\s+android:screenOrientation="[^"]+"', "", match.group(0))
+          tag = re.sub(r'\s+android:screenOrientation="[^"]+"', "", match.group(0))
           tag = tag[:-1] + ' android:screenOrientation="landscape">'
           source = source[:match.start()] + tag + source[match.end():]
           manifest.write_text(source, encoding="utf-8")
