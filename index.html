@@ -22,6 +22,11 @@ small{color:#b9c5ce}
 <div id="loader"><main><h2>REINO DE DRAGONES 3D</h2><p id="msg">Cargando el juego...</p><progress id="bar" max="100" value="0"></progress><p><small>Preparando el mundo. No cierres esta página mientras carga.</small></p></main></div>
 <iframe id="game" title="Reino de Dragones 3D" allow="autoplay; fullscreen; gamepad" sandbox="allow-scripts allow-same-origin"></iframe>
 <script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
 (async()=>{
  const total=12,chunks=new Array(total);let completed=0;
  async function loadPart(i){
