@@ -61,7 +61,7 @@ function villageWallSegment(x,z,length,alongX=true){
   const u=-span/2+i*span/count;
   cube(g,alongX?u:0,7.85,alongX?0:u,1.05,.95,1.05,M.stone);
  }
- addBlocker(x,z,alongX?span:depth,alongX?depth:span);
+ addBlocker(x,z,alongX?span:depth,alongX?depth:span,7.1);
  return g;
 }
 // Parte trasera y laterales cerrados; el frente conserva un único hueco central.
@@ -69,20 +69,41 @@ villageWallSegment(0,35,76,true);
 villageWallSegment(-21,-35,34,true);
 villageWallSegment(21,-35,34,true);
 for(const x of [-38,38])villageWallSegment(x,0,70,false);
-for(const x of [-38,38])for(const z of [-35,35]){
- const tower=new THREE.Group();tower.position.set(x,0,z);scene.add(tower);
- cube(tower,0,4.8,0,5.2,9.6,5.2,M.stone);
- cube(tower,0,9.8,0,6,.55,6,M.wall);
- for(let i=0;i<4;i++){const a=i*Math.PI/2;cube(tower,Math.cos(a)*1.9,10.35,Math.sin(a)*1.9,1.05,.55,1.05,M.stone);}
- addBlocker(x,z,5.5,5.5);
+for(const x of [-1,1])for(const z of [-1,1]){
+ const tx=x*42.5,tz=z*39.5,tower=new THREE.Group();tower.position.set(tx,0,tz);scene.add(tower);
+ cube(tower,0,4.8,0,7,9.6,7,M.stone);
+ cube(tower,0,9.8,0,7.6,.55,7.6,M.wall);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;cube(tower,Math.cos(a)*2.25,10.35,Math.sin(a)*2.25,1.1,.55,1.1,M.stone);}
+ addBlocker(tx,tz,7,7,10.2);
 }
 const villageFortGate=new THREE.Group();villageFortGate.position.set(0,0,-35.1);scene.add(villageFortGate);
 for(const x of [-4.4,4.4]){cube(villageFortGate,x,4.1,0,1.35,8.2,2.1,M.stone);cube(villageFortGate,x,8.35,0,2,.45,2.5,M.wall);}
 cube(villageFortGate,0,8.25,0,10.5,1.1,2.2,M.stone);
-cube(villageFortGate,-1.7,3.05,.08,3.35,6.1,.48,M.wood);
-cube(villageFortGate,1.7,3.05,.08,3.35,6.1,.48,M.wood);
-for(const x of [-1.7,1.7])for(let y=1;y<6;y+=1.5)cube(villageFortGate,x,y,.36,3.05,.1,.08,M.gold);
+let fortressGateOpen=false,fortressGateTarget=0,fortressGateAngle=0;
+const fortressGateLeft=new THREE.Group();fortressGateLeft.position.set(-4.35,0,0);villageFortGate.add(fortressGateLeft);
+const fortressGateRight=new THREE.Group();fortressGateRight.position.set(4.35,0,0);villageFortGate.add(fortressGateRight);
+cube(fortressGateLeft,2.15,3.05,.08,4.3,6.1,.48,M.wood);
+cube(fortressGateRight,-2.15,3.05,.08,4.3,6.1,.48,M.wood);
+for(const pivot of [fortressGateLeft,fortressGateRight]){
+ const direction=pivot===fortressGateLeft?1:-1;
+ for(let y=1;y<6;y+=1.5)cube(pivot,direction*2.15,y,.36,4.05,.1,.08,M.gold);
+}
 cube(villageFortGate,0,3.05,.4,.22,.6,.12,M.gold);
+// Escalera de piedra que permite subir al adarve y recorrer el perímetro.
+for(let i=0;i<16;i++){
+ const z=-5.95-i*1.82,top=(i+1)*7.35/16;
+ cube(scene,-34,top/2,z,3.15,top,1.92,M.stone);
+ cube(scene,-34,top-.09,z,3.25,.16,1.95,M.wall);
+}
+function fortressWalkHeight(x,z){
+ const onRamp=Math.abs(x+34)<1.8&&z<=-5&&z>=-35.2;
+ if(onRamp)return THREE.MathUtils.clamp(((-z)-5)/30,0,1)*7.35;
+ const front=z>=-36.15&&z<=-33.85&&Math.abs(x)<38.2&&Math.abs(x)>4.15;
+ const back=z>=33.85&&z<=36.15&&Math.abs(x)<38.2;
+ const left=Math.abs(x+38)<=1.15&&z>=-34.8&&z<=34.8;
+ const right=Math.abs(x-38)<=1.15&&z>=-34.8&&z<=34.8;
+ return front||back||left||right?7.35:0;
+}
 // Árboles, faroles y piedras de borde acompañan el camino sin invadir su centro.
 function roadsideTree(x,z,variant=0){
  const trunk=add(scene,new THREE.CylinderGeometry(.22,.34,2.8,8),M.wood,x,1.4,z);
@@ -277,7 +298,16 @@ cube(sword,0,-.48,-.1,.13,.9,.12,M.metal);let blade=add(sword,new THREE.ConeGeom
 cube(sword,0,-.02,-.1,.48,.12,.16,M.gold);cube(sword,0,.18,-.1,.18,.3,.18,M.wood);
 add(la,new THREE.CylinderGeometry(.4,.4,.12,8),M.gold,-.04,-.55,.2).rotation.x=Math.PI/2;
 // Obstáculos simples alrededor del castillo y límites
-function blocked(x,z){for(const o of obstacles){let qx=THREE.MathUtils.clamp(x,o.x-o.w/2,o.x+o.w/2),qz=THREE.MathUtils.clamp(z,o.z-o.d/2,o.z+o.d/2);if((x-qx)**2+(z-qz)**2<.85**2)return true}if(!doorUnlocked){let qx=THREE.MathUtils.clamp(x,-4,4),qz=THREE.MathUtils.clamp(z,-479.8,-478.9);if((x-qx)**2+(z-qz)**2<.9**2)return true}return false}
+function blocked(x,z,playerY=0){
+ for(const o of obstacles){
+  if(Number.isFinite(o.maxY)&&playerY>o.maxY+.12)continue;
+  let qx=THREE.MathUtils.clamp(x,o.x-o.w/2,o.x+o.w/2),qz=THREE.MathUtils.clamp(z,o.z-o.d/2,o.z+o.d/2);
+  if((x-qx)**2+(z-qz)**2<.85**2)return true;
+ }
+ if(!fortressGateOpen){let qx=THREE.MathUtils.clamp(x,-4.2,4.2),qz=THREE.MathUtils.clamp(z,-36,-34.2);if((x-qx)**2+(z-qz)**2<.9**2)return true;}
+ if(!doorUnlocked){let qx=THREE.MathUtils.clamp(x,-4,4),qz=THREE.MathUtils.clamp(z,-479.8,-478.9);if((x-qx)**2+(z-qz)**2<.9**2)return true}
+ return false;
+}
 const classData={
  Warrior:{mp:80,color:0x53677c,spell:18,special:35},
  Mage:{mp:160,color:0x6849a0,spell:12,special:30},
@@ -347,7 +377,7 @@ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==camId)re
 function stopCam(e){if(e.pointerId===camId)camId=null}renderer.domElement.addEventListener('pointerup',stopCam);renderer.domElement.addEventListener('pointercancel',stopCam);
 let held=false,atk=0,anim=0;$('attack').addEventListener('pointerdown',e=>{e.preventDefault();held=true;$('attack').setPointerCapture(e.pointerId);atk=0});function stopAtk(){held=false}$('attack').addEventListener('pointerup',stopAtk);$('attack').addEventListener('pointercancel',stopAtk);$('attack').addEventListener('lostpointercapture',stopAtk);
 function attack(){anim=.3;playHeroAnim(heroClass==='Warrior'?'Sword_Attack':heroClass==='Wizard'||heroClass==='Cleric'?'Spell1':heroClass==='Monk'?'Attack':heroClass==='Ranger'?'Bow_Shoot':'Dagger_Attack');for(const e of enemies){if(e.dead)continue;if(hero.position.distanceTo(e.g.position)<3.7){e.hp-=(e.big?24:40)+weaponBonus();e.fill.style.width=Math.max(0,e.hp/e.max*100)+'%';if(e.hp<=0)kill(e)}}}
-$('interact').addEventListener('pointerdown',e=>{e.preventDefault();if(!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7){inGrandCity=true;inCastleWorld=false;hero.position.set(0,0,-1800);cityReturnPortal.visible=true;cityPortal.visible=false;$('missionText').textContent='Has llegado a la Gran Ciudad. Explora sus murallas, plazas y distritos.';saveGame();return}if(inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7){inGrandCity=false;hero.position.set(0,0,-1688);cityPortal.visible=true;cityReturnPortal.visible=false;$('missionText').textContent='Has regresado a las Tierras Volcánicas.';saveGame();return}if(bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5){openBossChest();return}if(!inCastleWorld){let shop=shopPoints.find(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);if(shop){openVillageShop(shop);return}}if(!battle&&inCastleWorld&&!bossDone){beginCastle();return}if(battle&&kills>=8&&!doorUnlocked)openCastleDoor()});
+$('interact').addEventListener('pointerdown',e=>{e.preventDefault();if(Math.hypot(hero.position.x,hero.position.z+35)<8.5&&Math.abs(hero.position.x)<8.5){fortressGateOpen=!fortressGateOpen;fortressGateTarget=fortressGateOpen?Math.PI/2:0;say(fortressGateOpen?'El portón de la fortaleza se abre.':'El portón de la fortaleza se cierra.');saveGame();return;}if(!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7){inGrandCity=true;inCastleWorld=false;cityReturnPortal.visible=true;cityPortal.visible=false;$('missionText').textContent='Has llegado a la Gran Ciudad. Explora sus murallas, plazas y distritos.';saveGame();return}if(inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7){inGrandCity=false;cityPortal.visible=true;cityReturnPortal.visible=false;$('missionText').textContent='Has regresado a las Tierras Volcánicas.';saveGame();return}if(bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5){openBossChest();return}if(!inCastleWorld){let shop=shopPoints.find(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);if(shop){openVillageShop(shop);return}}if(!battle&&inCastleWorld&&!bossDone){beginCastle();return}if(battle&&kills>=8&&!doorUnlocked)openCastleDoor()});
 function showPanel(title,body){$('panelContent').innerHTML='<h2>'+title+'</h2>'+body;$('panel').style.display='block'}
 const shopPoints=[{x:-24,z:-2,name:'Herrería',kind:'smith'},{x:24,z:-2,name:'Alquimia',kind:'alchemist'},{x:-24,z:16,name:'Mercado',kind:'market'},{x:24,z:16,name:'Posada',kind:'inn'}];
 function openVillageShop(shop){if(shop.kind==='smith')showPanel('⚒️ Herrería',`<p>El herrero puede fabricar equipo básico y mejorar tus objetos.</p><p>Materiales: se usan monedas de la aventura.</p><button id="craftArmor">Fabricar armadura (80 monedas)</button><button id="upgradeGear">Mejorar equipo (120 monedas)</button>`);else if(shop.kind==='alchemist')showPanel('⚗️ Alquimia',`<p>Prepara pociones para tus expediciones.</p><button id="craftHp">Fabricar poción de vida (35 monedas)</button><button id="craftMp">Fabricar poción de maná (30 monedas)</button>`);else if(shop.kind==='market')showPanel('🏪 Mercado',`<p>Compra suministros para tu viaje.</p><button id="buyHp">Poción de vida (30 monedas)</button><button id="buyMp">Poción de maná (25 monedas)</button>`);else showPanel('🏡 Posada',`<p>Descansa y recupera tu salud y maná.</p><button id="rest">Descansar (15 monedas)</button>`);}
@@ -406,14 +436,22 @@ let fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
 let dx=(rx*mx+fx*(-my))*6*dt,dz=(rz*mx+fz*(-my))*6*dt;
 let nx=hero.position.x+dx,nz=hero.position.z+dz;
 if(!blocked(nx,hero.position.z))hero.position.x=nx;let proposedZ=nz;const gateBounds=[-650,-925,-1175,-1425];for(let n=2;n<=5;n++){let boundary=gateBounds[n-2];if(worldProgress<n&&hero.position.z>boundary&&proposedZ<=boundary)proposedZ=boundary+.9;}if(!blocked(hero.position.x,proposedZ))hero.position.z=proposedZ;let newZone=hero.position.z>-650?1:hero.position.z>-925?2:hero.position.z>-1175?3:hero.position.z>-1425?4:5;if(!inGrandCity&&newZone<=worldProgress){zoneIndex=newZone;inCastleWorld=hero.position.z<-350;}
-let moving=Math.abs(mx)+Math.abs(my)>.1;if(moving){hero.rotation.y=Math.atan2(dx,dz);ll.rotation.x=Math.sin(t)*.65;rl.rotation.x=-Math.sin(t)*.65;la.rotation.x=-Math.sin(t)*.35;ra.rotation.x=Math.sin(t)*.35;playHeroAnim('Run')}else{ll.rotation.x=rl.rotation.x=la.rotation.x=ra.rotation.x=0;playHeroAnim('Idle')}if(heroMixer)heroMixer.update(dt);doorAngle=THREE.MathUtils.damp(doorAngle,doorTarget,3.2,dt);doorLeft.rotation.y=doorAngle;doorRight.rotation.y=-doorAngle;flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(t*4+i)*.2;});if(zoneIndex===1&&battle&&doorUnlocked&&!bossStarted&&hero.position.z<-482&&hero.position.z>-520&&Math.abs(hero.position.x)<12)bossSpawn();if(zoneIndex===2&&battle&&!bossStarted&&hero.position.z<-770&&hero.position.z>-800&&Math.abs(hero.position.x)<16)bossSpawn();if(zoneIndex>=3&&battle&&!bossStarted&&hero.position.z<zoneDefs[zoneIndex].center-35&&hero.position.z>zoneDefs[zoneIndex].center-75&&Math.abs(hero.position.x)<18)bossSpawn();
+let moving=Math.abs(mx)+Math.abs(my)>.1;if(moving){hero.rotation.y=Math.atan2(dx,dz);ll.rotation.x=Math.sin(t)*.65;rl.rotation.x=-Math.sin(t)*.65;la.rotation.x=-Math.sin(t)*.35;ra.rotation.x=Math.sin(t)*.35;playHeroAnim('Run')}else{ll.rotation.x=rl.rotation.x=la.rotation.x=ra.rotation.x=0;playHeroAnim('Idle')}if(heroMixer)heroMixer.update(dt);fortressGateAngle=THREE.MathUtils.damp(fortressGateAngle,fortressGateTarget,4,dt);fortressGateLeft.rotation.y=fortressGateAngle;fortressGateRight.rotation.y=-fortressGateAngle;doorAngle=THREE.MathUtils.damp(doorAngle,doorTarget,3.2,dt);doorLeft.rotation.y=doorAngle;doorRight.rotation.y=-doorAngle;flames.forEach((f,i)=>{f.scale.y=.85+Math.sin(t*4+i)*.2;});if(zoneIndex===1&&battle&&doorUnlocked&&!bossStarted&&hero.position.z<-482&&hero.position.z>-520&&Math.abs(hero.position.x)<12)bossSpawn();if(zoneIndex===2&&battle&&!bossStarted&&hero.position.z<-770&&hero.position.z>-800&&Math.abs(hero.position.x)<16)bossSpawn();if(zoneIndex>=3&&battle&&!bossStarted&&hero.position.z<zoneDefs[zoneIndex].center-35&&hero.position.z>zoneDefs[zoneIndex].center-75&&Math.abs(hero.position.x)<18)bossSpawn();
 for(const n of villageNPCs){n.phase+=dt*.75;let tx=n.homeX+Math.sin(n.phase)*2.8,tz=n.homeZ+Math.cos(n.phase*.7)*1.8;if(!blocked(tx,tz)){n.g.position.x=tx;n.g.position.z=tz;}else n.phase+=dt*2;n.g.rotation.y=Math.atan2(Math.cos(n.phase),-Math.sin(n.phase));let walk=Math.sin(n.phase*3)*.45;n.legs[0].rotation.x=walk;n.legs[1].rotation.x=-walk;n.arms[0].rotation.x=-walk*.65;n.arms[1].rotation.x=walk*.65;}
 
 if(held){atk-=dt;if(atk<=0){attack();atk=.42}}
 if(anim>0){anim-=dt;ra.rotation.x=-1.7;ra.rotation.z=-.5;sword.rotation.z=Math.sin(anim*18)*.3}else{ra.rotation.z=0;sword.rotation.z=0}
 for(const e of enemies){if(e.dead)continue;e.phase+=dt*4;let v=new THREE.Vector3().subVectors(hero.position,e.g.position),d=v.length();if(d>1.7){v.normalize();e.g.position.addScaledVector(v,(e.big?1.1:1.55)*dt);e.g.rotation.y=Math.atan2(v.x,v.z)}if(e.articulated?.length){e.articulated.forEach((p,i)=>p.rotation.z=Math.sin(e.phase+(i*Math.PI))*0.48);}if(e.visual){if(e.kind==='Slime'){e.visual.scale.y=e.baseScale.y*(1+Math.sin(e.phase*1.5)*.055);}else if(e.kind==='Bat'){e.visual.rotation.z=Math.sin(e.phase*2.4)*.16;e.visual.position.y=.12+Math.sin(e.phase*2)*.16;}else{e.visual.rotation.x=Math.sin(e.phase)*.035;}}if(d<=1.7){e.cd-=dt;if(e.cd<=0){const regionDamage=[1,1.5,2.25,3.4,5.1][zoneIndex-1]||1;health=Math.max(0,health-Math.max(1,Math.round(((e.big?10:4)-armorBonus())*regionDamage)));e.cd=e.big?1.2:1.5;hud();if(health<=0){let lostCoins=Math.min(coins,Math.max(5,Math.floor(coins*.1)));let lostGems=gems>0?1:0;coins-=lostCoins;gems-=lostGems;health=100;hero.position.set(0,0,-10);battle=false;inCastleWorld=false;villageGate.g.visible=true;exitGate.g.visible=false;clearEnemies();hud();saveGame();say('Has sido derrotado. Perdiste '+lostCoins+' monedas y '+lostGems+' gemas.');$('missionText').textContent='Recupérate en la aldea y vuelve a intentarlo.'}}}}
 let off=new THREE.Vector3(Math.sin(yaw)*8,3.1+pitch*3,Math.cos(yaw)*8);camera.position.lerp(hero.position.clone().add(off),1-Math.pow(.001,dt));camera.lookAt(hero.position.x,hero.position.y+1.2,hero.position.z);
-let nearCityPortal=!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7;let nearCityReturn=inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7;let nearChest=!!bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5;let nearShop=!inCastleWorld&&shopPoints.some(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);let canStart=inCastleWorld&&!battle&&!bossDone;let showInteract=nearCityPortal||nearCityReturn||nearChest||nearShop||canStart||(battle&&kills>=8&&!doorUnlocked);$('interact').style.display=showInteract?'block':'none';$('interact').textContent=nearCityPortal?'ENTRAR A LA GRAN CIUDAD':nearCityReturn?'VOLVER A LAS REGIONES':nearShop?'INTERACTUAR CON TIENDA':nearChest?'ABRIR COFRE':canStart?'INICIAR MISIÓN':'ABRIR PUERTA';
+let nearCityPortal=!inGrandCity&&allRegionsComplete&&cityPortal&&hero.position.distanceTo(cityPortal.position)<7;
+let nearCityReturn=inGrandCity&&cityReturnPortal&&hero.position.distanceTo(cityReturnPortal.position)<7;
+let nearVillageGate=Math.hypot(hero.position.x,hero.position.z+35)<8.5&&Math.abs(hero.position.x)<8.5;
+let nearChest=!!bossChest&&!bossChestOpened&&hero.position.distanceTo(bossChest.position)<5;
+let nearShop=!inCastleWorld&&shopPoints.some(p=>Math.hypot(hero.position.x-p.x,hero.position.z-p.z)<6);
+let canStart=inCastleWorld&&!battle&&!bossDone;
+let showInteract=nearCityPortal||nearCityReturn||nearVillageGate||nearChest||nearShop||canStart||(battle&&kills>=8&&!doorUnlocked);
+$('interact').style.display=showInteract?'block':'none';
+$('interact').textContent=nearCityPortal?'ENTRAR A LA GRAN CIUDAD':nearCityReturn?'VOLVER A LAS REGIONES':nearVillageGate?(fortressGateOpen?'CERRAR PORTÓN':'ABRIR PORTÓN'):nearShop?'INTERACTUAR CON TIENDA':nearChest?'ABRIR COFRE':canStart?'INICIAR MISIÓN':'ABRIR PUERTA';
 let p=project(hero,3);$('playerLabel').style.left=p.x+'px';$('playerLabel').style.top=p.y+'px';$('playerLabel').style.transform='translate(-50%,-100%)';
 for(const e of enemies){if(e.dead)continue;let d=hero.position.distanceTo(e.g.position);if(d>24){e.bar.style.display='none';continue}let q=project(e.g,e.big?5.5:3);e.bar.style.display='block';e.bar.style.left=(q.x-35)+'px';e.bar.style.top=q.y+'px'}
 renderer.render(scene,camera)}
