@@ -1,10 +1,10 @@
-const CACHE_NAME = 'reino-dragones-v3';
-const APP_FILES = ['./', './index.html', ...Array.from({length:12}, (_,i) => './parte-' + String(i+1).padStart(2,'0') + '.txt')];
+const CACHE_NAME = 'reino-dragones-v4';
+const SHELL_FILES = ['./', './index.html', './assets/app-icon.webp'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.all(APP_FILES.map(async path => {
+    await Promise.all(SHELL_FILES.map(async path => {
       try {
         const response = await fetch(path, {cache:'reload'});
         if(response.ok) await cache.put(path, response);
@@ -35,15 +35,18 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(cacheKey);
+
+    /* Los archivos grandes del juego se reutilizan desde caché al volver a entrar. */
+    if(cached) return cached;
+
     try {
-      const response = await fetch(request, {cache:'no-store'});
+      const response = await fetch(request);
       if(response && response.ok) {
         await cache.put(cacheKey, response.clone()).catch(() => {});
       }
       return response;
     } catch (_) {
-      const cached = await cache.match(cacheKey);
-      if(cached) return cached;
       if(request.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
       return Response.error();
     }
