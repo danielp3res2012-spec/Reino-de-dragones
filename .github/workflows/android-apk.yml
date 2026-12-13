@@ -44,6 +44,11 @@ jobs:
           mkdir -p www
           rsync -a --exclude='.git' --exclude='.github' --exclude='android' --exclude='node_modules' --exclude='www' --exclude='.gradle' ./ www/
 
+      - name: Incluir Three.js local para evitar fallos de red
+        run: |
+          mkdir -p www/assets/three-addons
+          cp node_modules/three/build/three.module.js www/assets/three.module.js
+          cp -R node_modules/three/examples/jsm/. www/assets/three-addons/
       - name: Crear proyecto Android
         run: npx cap add android
 
