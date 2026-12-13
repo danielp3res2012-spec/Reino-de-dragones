@@ -40,6 +40,11 @@ jobs:
           node --check /tmp/reino-game-check.mjs
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
+      - name: Incluir Three.js local para evitar fallos de red
+        run: |
+          mkdir -p www/assets/three-addons
+          cp node_modules/three/build/three.module.js www/assets/three.module.js
+          cp -R node_modules/three/examples/jsm/. www/assets/three-addons/
       - name: Crear proyecto Android
         run: npx cap add android
       - name: Ajustar compatibilidad Android amplia
