@@ -1,5 +1,5 @@
-const CACHE_NAME = 'reino-dragones-v4';
-const SHELL_FILES = ['./', './index.html', './assets/app-icon.webp'];
+const CACHE_NAME = 'reino-dragones-v5';
+const SHELL_FILES = ['./', './index.html', './assets/app-icon.webp', './assets/app-icon.jpg', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
