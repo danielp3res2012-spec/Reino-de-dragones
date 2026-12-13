@@ -42,6 +42,30 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Crear proyecto Android
         run: npx cap add android
+      - name: Ajustar compatibilidad Android amplia
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          candidates = [Path("android/variables.gradle"), Path("android/app/build.gradle")]
+          found = False
+          for p in candidates:
+              if not p.exists():
+                  continue
+              s = p.read_text(encoding="utf-8")
+              if p.name == "variables.gradle":
+                  s2, n = re.subn(r'(?m)(minSdkVersion\\s*=\\s*)\\d+', r'\\g<1>23', s, count=1)
+                  if n:
+                      s = s2
+                  else:
+                      s = re.sub(r'(?m)(ext\\s*\\{)', r'\\1\\n    minSdkVersion = 23', s, count=1)
+                  s = re.sub(r'(?m)(targetSdkVersion\\s*=\\s*)\\d+', r'\\g<1>35', s, count=1)
+                  p.write_text(s, encoding="utf-8")
+                  found = True
+          if not found:
+              raise SystemExit("No se encontró variables.gradle para fijar minSdkVersion=23")
+          print("Compatibilidad configurada: Android 6.0+ (API 23), target API 35.")
+          PY
       - name: Fijar orientación horizontal y generar iconos
         run: |
           python3 -m pip install --quiet pillow
