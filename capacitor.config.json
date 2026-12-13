@@ -2,9 +2,5 @@
   "appId": "com.reinodedragones.game",
   "appName": "Reino de Dragones",
   "webDir": "www",
-  "bundledWebRuntime": false,
-  "server": {
-    "url": "https://danielp3res2012-spec.github.io/Reino-de-dragones/",
-    "cleartext": false
-  }
+  "bundledWebRuntime": false
 }
